@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Auswahl, BaustelleWahl, Erledigt, Haken, Knopf, PinFeld, Weiter } from '../../components/Teile';
+import { Auswahl, BaustelleWahl, Erledigt, Haken, Knopf, PinFeld, Weiter, ZeitFeld } from '../../components/Teile';
 import { useDaten, useIch } from '../../domain/store';
 import {
   abwesendBis, baustelle, baustellenVonPolier, bsLang, bsName, einteilungAm, helferStunden, ohneHandyHeute, person, rechnung, stundenIstBaustelle, tagVon, voll,
@@ -29,8 +29,8 @@ function Zeiten({ von, bis, pause, set }: { von: string; bis: string; pause: num
   return (
     <>
       <div className="zwei">
-        <div className="feld"><label htmlFor="von">Beginn</label><input id="von" type="time" className="eingabe" value={von} onChange={(e) => set({ von: e.target.value })} /></div>
-        <div className="feld"><label htmlFor="bis">Ende</label><input id="bis" type="time" className="eingabe" value={bis} onChange={(e) => set({ bis: e.target.value })} /></div>
+        <ZeitFeld id="von" label="Beginn" wert={von} setWert={(v) => set({ von: v })} />
+        <ZeitFeld id="bis" label="Ende" wert={bis} setWert={(v) => set({ bis: v })} />
       </div>
       <div className="feld">
         <span className="label">Pause</span>
@@ -219,8 +219,8 @@ export function PHelfer() {
                 {w.an && (
                   <>
                     <div className="zwei">
-                      <div className="feld"><label htmlFor={`v${h.name}`}>Beginn</label><input id={`v${h.name}`} type="time" className="eingabe" value={w.von} onChange={(e) => setze(h.name, { von: e.target.value })} /></div>
-                      <div className="feld"><label htmlFor={`b${h.name}`}>Ende</label><input id={`b${h.name}`} type="time" className="eingabe" value={w.bis} onChange={(e) => setze(h.name, { bis: e.target.value })} /></div>
+                      <ZeitFeld id={`v${h.name}`} label="Beginn" wert={w.von} setWert={(v) => setze(h.name, { von: v })} />
+                      <ZeitFeld id={`b${h.name}`} label="Ende" wert={w.bis} setWert={(v) => setze(h.name, { bis: v })} />
                     </div>
                     <Auswahl label={`Pause ${h.name}`} spalten={4} klein wert={w.pause} setWert={(p) => setze(h.name, { pause: p })} optionen={[0, 30, 45, 60].map((m) => ({ wert: m, text: `${m} Min.` }))} />
                     <span className="unter">{stunden(helferStunden({ von: w.von, bis: w.bis, pauseMin: w.pause }))}</span>
@@ -285,7 +285,7 @@ export function PAusfall() {
       <h1 className="h1">Ausfall melden</h1>
       <BaustelleWahl liste={liste} wert={bs} setWert={setBs} />
       <Auswahl label="Art" spalten={2} wert={art} setWert={setArt} optionen={[{ wert: 'Schlechtwetter' as const, text: 'Schlechtwetter' }, { wert: 'Anderer Ausfall' as const, text: 'Anderer Ausfall' }]} />
-      <div className="feld"><label htmlFor="ab">Ab wann?</label><input id="ab" type="time" className="eingabe" value={ab} onChange={(e) => setAb(e.target.value)} /></div>
+      <ZeitFeld id="ab" label="Ab wann?" wert={ab} setWert={setAb} />
       <span className="label fett">Wer ist betroffen? ({alleIds.length})</span>
       <ul className="liste">
         {leute.map((p) => {

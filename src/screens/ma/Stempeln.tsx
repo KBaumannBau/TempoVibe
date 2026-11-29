@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
 import { IOrt, IPause, IPlay, IRaucher, IStop } from '../../components/Icons';
-import { Auswahl, Knopf } from '../../components/Teile';
+import { Auswahl, Knopf, ZeitFeld } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { baustelle, bsLang, bsName, einteilungAm, hatOrtung, person, rechnung, tagVon, voll } from '../../domain/sel';
 import type { StempelArt } from '../../domain/types';
@@ -316,8 +316,8 @@ export function Vergessen() {
       ]} wert={art} setWert={(w) => { setArt(w as typeof art); setVon(w === 'beginn' ? '07:00' : w === 'pause' ? '12:00' : '16:00'); }} />
       {art && (
         <div className={art === 'pause' ? 'zwei' : ''}>
-          <div className="feld"><label htmlFor="von">{art === 'pause' ? tx("Pause von") : tx("Uhrzeit")}</label><input id="von" className="eingabe" type="time" value={von} onChange={(e) => setVon(e.target.value)} /></div>
-          {art === 'pause' && <div className="feld"><label htmlFor="bis">{tx("bis")}</label><input id="bis" className="eingabe" type="time" value={bis} onChange={(e) => setBis(e.target.value)} /></div>}
+          <ZeitFeld id="von" label={art === 'pause' ? tx("Pause von") : tx("Uhrzeit")} wert={von} setWert={setVon} />
+          {art === 'pause' && <ZeitFeld id="bis" label={tx("bis")} wert={bis} setWert={setBis} />}
         </div>
       )}
       <p className="text">{tx("Dein Polier sieht die Meldung als Vorschlag. Erst wenn er ihn übernimmt, zählt die Zeit.")}</p>

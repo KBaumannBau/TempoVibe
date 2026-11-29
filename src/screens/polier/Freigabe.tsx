@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Auswahl, BaustelleWahl, Erledigt, Knopf, Weiter, ZuschlagInfo } from '../../components/Teile';
+import { Auswahl, BaustelleWahl, Erledigt, Knopf, Weiter, ZeitFeld, ZuschlagInfo } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { KrankAnrufe } from '../../components/Krank';
 import {
@@ -287,10 +287,7 @@ export function PKorrektur() {
         <Auswahl label="Welche Zeit" spalten={2} klein wert={sid} setWert={(w) => { setSid(w); setNeu(uhr(r.gueltig.find((s) => s.id === w)!.zeit)); }}
           optionen={r.gueltig.map((s) => ({ wert: s.id, text: `${artName(s.art)} ${uhr(s.zeit)}` }))} />
       </div>
-      <div className="feld">
-        <label htmlFor="neu">Richtige Uhrzeit</label>
-        <input id="neu" type="time" className="eingabe" value={neu} onChange={(e) => setNeu(e.target.value)} />
-      </div>
+      <ZeitFeld id="neu" label="Richtige Uhrzeit" wert={neu} setWert={setNeu} />
       <div className="feld">
         <span className="label">Grund (Pflicht)</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

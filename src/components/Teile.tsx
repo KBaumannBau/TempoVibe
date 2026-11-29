@@ -103,6 +103,11 @@ export function Erledigt({ titel, children }: { titel: string; children?: ReactN
   );
 }
 
+/** Uhrzeit-Feld mit Beschriftung (Stempeln vergessen, Zeiten erfassen, Korrektur) */
+export function ZeitFeld({ id, label, wert, setWert }: { id: string; label: ReactNode; wert: string; setWert: (v: string) => void }) {
+  return <div className="feld"><label htmlFor={id}>{label}</label><input id={id} type="time" className="eingabe" value={wert} onChange={(e) => setWert(e.target.value)} /></div>;
+}
+
 /** Knopf, der gesperrt sein kann, aber fokussierbar bleibt */
 export function Knopf({ farbe = 'blau', gesperrt, onClick, children, klasse = '' }: { farbe?: string; gesperrt?: boolean; onClick: () => void; children: ReactNode; klasse?: string }) {
   return (
