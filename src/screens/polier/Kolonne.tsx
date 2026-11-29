@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Auswahl, BaustelleWahl, Erledigt, Haken, Knopf, PinFeld, Weiter, ZeitFeld } from '../../components/Teile';
+import { Auswahl, BaustelleWahl, Erledigt, Haken, Hinweis, Knopf, LinkZeile, PinFeld, Weiter, ZeitFeld } from '../../components/Teile';
 import { useDaten, useIch } from '../../domain/store';
 import {
   abwesendBis, baustelle, baustellenVonPolier, bsLang, bsName, einteilungAm, helferStunden, ohneHandyHeute, person, rechnung, stundenIstBaustelle, tagVon, voll,
@@ -72,10 +72,10 @@ export function POhneHandy() {
           <Auswahl label="Person" spalten={1} wert={pid} setWert={setPid} optionen={leute.map((p) => ({ wert: p.id, text: voll(p) }))} />
           <Auswahl label="Tag" spalten={2} wert={datum} setWert={setDatum} optionen={[{ wert: d.heute, text: `Heute ${tm(d.heute)}` }, { wert: werktag(d.heute, -1), text: `${wtKurz(werktag(d.heute, -1))} ${tm(werktag(d.heute, -1))}` }]} />
           <span className="unter">Baustelle: {bsName(b)}</span>
-          {schonDa ? <div className="hinweis blau">Für diesen Tag sind schon Zeiten erfasst.</div> : (
+          {schonDa ? <Hinweis>Für diesen Tag sind schon Zeiten erfasst.</Hinweis> : (
             <>
               <Zeiten {...z} set={(v) => setZ({ ...z, ...v })} />
-              {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+              {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
               <Fueller />
               <Knopf onClick={() => {
                 const f = pruefeZeiten(z.von, z.bis, z.pause);
@@ -117,7 +117,7 @@ export function PPinBestaetigen() {
       </div>
       <PinFeld frage={`${p.vorname}, stimmen die Zeiten? Dann gib deine PIN ein.`}
         fertig={(pin) => { if (pin !== p.pin) return setFehler('Die PIN stimmt nicht.'); setFehler(''); a.mitPinBestaetigt(pid, datum); }} />
-      {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+      {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
       <Link to="/p/heute" className="link mitte">Abbrechen, später bestätigen</Link>
     </Seite>
   );
@@ -162,12 +162,12 @@ export function PNachtragen() {
         </select>
       </div>
       <Auswahl label="Tag" spalten={5} klein wert={datum} setWert={setDatum} optionen={tage.map((t) => ({ wert: t, text: `${wtKurz(t)} ${tm(t)}` }))} />
-      {fremd ? <div className="hinweis blau">An diesem Tag war {person(d, pid).vorname} auf {bsName(fremd)} eingeteilt{fremd.polierId ? ` (Polier ${voll(person(d, fremd.polierId))})` : ''}. Nachtragen macht der Polier dieser Baustelle.</div>
-        : schonDa ? <div className="hinweis blau">Für diesen Tag gibt es schon Zeiten. Ändern geht über „Zeit korrigieren“ in der Freigabe.</div> : (
+      {fremd ? <Hinweis>An diesem Tag war {person(d, pid).vorname} auf {bsName(fremd)} eingeteilt{fremd.polierId ? ` (Polier ${voll(person(d, fremd.polierId))})` : ''}. Nachtragen macht der Polier dieser Baustelle.</Hinweis>
+        : schonDa ? <Hinweis>Für diesen Tag gibt es schon Zeiten. Ändern geht über „Zeit korrigieren“ in der Freigabe.</Hinweis> : (
         <>
           <Zeiten {...z} set={(v) => setZ({ ...z, ...v })} />
           <div className="feld"><label htmlFor="grund">Grund (Pflicht)</label><input id="grund" className="eingabe" value={grund} onChange={(e) => setGrund(e.target.value)} placeholder="z. B. Handy verloren" /></div>
-          {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+          {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
           <Fueller />
           <Knopf onClick={() => {
             const f = pruefeZeiten(z.von, z.bis, z.pause) || (grund.trim() ? '' : 'Bitte einen Grund angeben.');
@@ -204,7 +204,7 @@ export function PHelfer() {
       <Auswahl label="Tag" spalten={2} wert={datum} setWert={setDatum} optionen={[{ wert: d.heute, text: `Heute ${tm(d.heute)}` }, { wert: werktag(d.heute, -1), text: `${wtKurz(werktag(d.heute, -1))} ${tm(werktag(d.heute, -1))}` }]} />
       {dispo.length === 0 && <p className="text">Für {bsName(b)} sind keine Helfer disponiert.</p>}
       {gruppen.filter((g) => g.liste.length).map((g) => (
-        <section key={g.titel} aria-label={g.titel} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section key={g.titel} aria-label={g.titel} className="spalte g8">
           <div className="kopfzeilen"><h2 className="h2">{g.titel}</h2><span className="klein">{g.unter}</span></div>
           {g.liste.map((h) => {
             const w = wert(h.name);
@@ -215,7 +215,7 @@ export function PHelfer() {
                   <Haken an={w.an} />
                   <span className="kopfzeilen"><span className="fett" style={{ fontSize: 17 }}>{h.name}</span><span className="klein">{h.nu ? h.firma : 'Fa. Baumann'} · {h.taetigkeit}</span></span>
                 </button>
-                {h.warnung && <div className="hinweis rot" style={{ fontSize: 15 }}><strong>{h.warnung}.</strong> Bitte mit der Bauleitung klären, bevor er arbeitet.</div>}
+                {h.warnung && <Hinweis style={{ fontSize: 15 }} farbe="rot" titel={<>{h.warnung}.</>}>Bitte mit der Bauleitung klären, bevor er arbeitet.</Hinweis>}
                 {w.an && (
                   <>
                     <div className="zwei">
@@ -231,7 +231,7 @@ export function PHelfer() {
           })}
         </section>
       ))}
-      {gespeichert && <div role="status" className="hinweis gruen"><strong>Gespeichert.</strong> Die Bauleitung zeichnet die Stunden gegen.</div>}
+      {gespeichert && <Hinweis role="status" farbe="gruen" titel="Gespeichert.">Die Bauleitung zeichnet die Stunden gegen.</Hinweis>}
       <Fueller />
       {dispo.length > 0 && b && (
         <Knopf onClick={() => {
@@ -264,7 +264,7 @@ export function PAusfall() {
       <Seite titel="Ausfall melden" menue="mehr">
         <Zurueck to="/p/mehr">Mehr</Zurueck>
         <h1 className="h1">Ausfall melden</h1>
-        <div className="hinweis blau"><strong>Erst ab 01.12.</strong> Schlechtwetter meldest du in der Schlechtwetterzeit vom 01.12. bis 31.03.</div>
+        <Hinweis titel="Erst ab 01.12.">Schlechtwetter meldest du in der Schlechtwetterzeit vom 01.12. bis 31.03.</Hinweis>
         <button type="button" className="link" onClick={() => setDemoWinter(true)}>Demo: trotzdem ansehen</button>
       </Seite>
     );
@@ -343,7 +343,7 @@ export function PKolonne() {
           );
         })}
       </ul>
-      {weg.length > 0 && <div className="hinweis blau">Ab {wtKurz(tag)} woanders eingeteilt: {weg.map((p) => `${voll(p)} (${bsName(einteilungAm(d, p.id, tag))})`).join(', ')}</div>}
+      {weg.length > 0 && <Hinweis>Ab {wtKurz(tag)} woanders eingeteilt: {weg.map((p) => `${voll(p)} (${bsName(einteilungAm(d, p.id, tag))})`).join(', ')}</Hinweis>}
       <p className="text">Krankmeldungen deiner Leute kommen als Anruf zu dir. Eine Diagnose erfährst du nicht, Bescheinigungen sieht nur das Büro.</p>
     </Seite>
   );
@@ -480,12 +480,7 @@ export function PStunden() {
       <span className="unter">Für wen?</span>
       <ul className="liste">
         {wege.map((x) => (
-          <li key={x.to}>
-            <Link to={x.to} className="zeile" style={{ minHeight: 64 }}>
-              <span className="wachs"><span className="name">{x.text}</span><span className="klein">{x.unter}</span></span>
-              <Weiter />
-            </Link>
-          </li>
+          <LinkZeile key={x.to} to={x.to} titel={x.text} unter={x.unter} hoehe={64} />
         ))}
       </ul>
       <p className="text">Wer erfasst, gibt nicht frei: Diese Tage gibt die Bauleitung frei.</p>

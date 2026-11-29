@@ -59,12 +59,12 @@ export function PcLogin() {
               <label className="pc-feld"><span>E-Mail-Adresse</span><input type="email" autoComplete="username" value={mail} disabled={gesperrt} onChange={(e) => { setMail(e.target.value); setMsg(''); }} placeholder="name@firma.example" /></label>
               <div className="pc-feld"><label htmlFor="pw">Passwort</label>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <input id="pw" className="pc-in" style={{ flexGrow: 1 }} type={zeigen ? 'text' : 'password'} autoComplete="current-password" value={pw} disabled={gesperrt} onChange={(e) => { setPw(e.target.value); setMsg(''); }} onKeyDown={(e) => e.key === 'Enter' && login()} />
+                  <input id="pw" className="pc-in grow" type={zeigen ? 'text' : 'password'} autoComplete="current-password" value={pw} disabled={gesperrt} onChange={(e) => { setPw(e.target.value); setMsg(''); }} onKeyDown={(e) => e.key === 'Enter' && login()} />
                   <button type="button" className="pk" aria-pressed={zeigen} onClick={() => setZeigen(!zeigen)}>{zeigen ? 'verbergen' : 'anzeigen'}</button>
                 </div>
               </div>
               {(msg || gesperrt) && <div role="alert" className="meldung rot">{gesperrt ? 'Zu viele falsche Versuche (5). Die Anmeldung ist für 15 Minuten gesperrt. Danach kannst du es wieder versuchen oder über „Passwort vergessen?“ ein neues Passwort festlegen.' : msg}</div>}
-              <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+              <div className="pk-reihe zwischen">
                 <button type="button" className="link" onClick={() => { setVergessen(true); setMsg(''); }}>Passwort vergessen?</button>
                 <button type="button" className="pk blau" aria-disabled={gesperrt ? 'true' : undefined} onClick={login}>Anmelden</button>
               </div>
@@ -75,7 +75,7 @@ export function PcLogin() {
               <p className="text">Trag deine E-Mail-Adresse ein. Du bekommst einen Link per E-Mail und legst damit ein neues Passwort fest. Der Link gilt 30 Minuten und nur einmal. <span className="pill vor">Vorschlag</span></p>
               <label className="pc-feld"><span>E-Mail-Adresse</span><input type="email" value={mail} onChange={(e) => setMail(e.target.value)} /></label>
               {msg && <div role="status" className="meldung gruen">{msg}</div>}
-              <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+              <div className="pk-reihe zwischen">
                 <button type="button" className="pk" onClick={() => { setVergessen(false); setMsg(''); }}>‹ Zurück zur Anmeldung</button>
                 <button type="button" className="pk blau" onClick={() => setMsg(`Wenn es zu ${mail.trim() || 'dieser Adresse'} einen Zugang gibt, ist jetzt eine E-Mail mit dem Link unterwegs. Bitte auch im Spam-Ordner nachsehen.`)}>Link per E-Mail senden</button>
               </div>

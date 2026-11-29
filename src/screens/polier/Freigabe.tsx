@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Auswahl, BaustelleWahl, Erledigt, Knopf, Weiter, ZeitFeld, ZuschlagInfo } from '../../components/Teile';
+import { Auswahl, BaustelleWahl, Erledigt, Hinweis, Knopf, LinkZeile, Weiter, ZeitFeld, ZuschlagInfo } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { KrankAnrufe } from '../../components/Krank';
 import {
@@ -86,12 +86,7 @@ export function PHeute() {
       <h2 className="h2">Zu tun</h2>
       <ul className="liste">
         {aufgaben.map((x) => (
-          <li key={x.text}>
-            <Link to={x.to} className="zeile" style={{ minHeight: 60 }}>
-              <span className="wachs"><span className="name" style={x.warn ? { color: 'var(--orange-text)' } : undefined}>{x.text}</span><span className="klein">{x.unter}</span></span>
-              <Weiter />
-            </Link>
-          </li>
+          <LinkZeile key={x.text} to={x.to} titel={x.text} unter={x.unter} warn={x.warn} />
         ))}
       </ul>
     </Seite>
@@ -114,18 +109,18 @@ export function PFreigabe() {
       <h1 className="h1 gross">Freigabe</h1>
       <BaustelleWahl liste={gruppen.map((x) => x.baustelle)} wert={g.baustelle.id} setWert={setBs} />
       {g.tage.length === 0 ? (
-        <div className="hinweis gruen"><strong>Alles erledigt.</strong> Auf {bsName(g.baustelle)} liegt nichts zur Freigabe.</div>
+        <Hinweis farbe="gruen" titel="Alles erledigt.">Auf {bsName(g.baustelle)} liegt nichts zur Freigabe.</Hinweis>
       ) : (
         <>
           <span className="unter">{g.tage.length} {g.tage.length === 1 ? 'Tag' : 'Tage'} · zusammen {stunden(summe)}</span>
           {mit.length > 0 && (
-            <section aria-label="Bitte ansehen" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <section aria-label="Bitte ansehen" className="spalte">
               <h2 className="h2">Bitte ansehen ({mit.length})</h2>
               <ul className="liste">{mit.map((t) => <TagZeile key={t.id} d={d} t={t} ziel={`/p/tag/${t.id}`} />)}</ul>
             </section>
           )}
           {ohne.length > 0 && (
-            <section aria-label="Ohne Auffälligkeit" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <section aria-label="Ohne Auffälligkeit" className="spalte">
               <h2 className="h2">Ohne Auffälligkeit ({ohne.length})</h2>
               <ul className="liste">{ohne.map((t) => <TagZeile key={t.id} d={d} t={t} ziel={`/p/tag/${t.id}`} />)}</ul>
               <Knopf farbe="gruen" onClick={() => { a.polierFreigeben(ohne.map((t) => t.id)); setFertig(ohne.length); }}>
@@ -173,12 +168,12 @@ export function PTag() {
         <span className="unter">{tagLang(t.datum)}</span>
         <h1 className="h1">{voll(p)}</h1>
       </div>
-      {h.map((x) => <div key={x} className="hinweis orange" style={{ fontSize: 15 }}>{x}</div>)}
+      {h.map((x) => <Hinweis key={x} style={{ fontSize: 15 }} farbe="orange">{x}</Hinweis>)}
       <ol aria-label="Zeiten" className="liste">
         {r.gueltig.map((s) => (
           <li key={s.id} className="zeile">
             <span className="fett tab" style={{ width: 56 }}>{uhr(s.zeit)}</span>
-            <span style={{ flexGrow: 1 }}>{s.raucher ? "Raucherpause" : artName(s.art)}{s.herkunft === 'korrektur' ? ' (korrigiert)' : ''}</span>
+            <span className="grow">{s.raucher ? "Raucherpause" : artName(s.art)}{s.herkunft === 'korrektur' ? ' (korrigiert)' : ''}</span>
             {s.standort === 'weicht_ab' && <span className="warn" style={{ fontSize: 14 }}>ca. {s.entfernungM} m weg</span>}
           </li>
         ))}
@@ -201,10 +196,10 @@ export function PTag() {
       {offen && <Link to={`/p/tag/${t.id}/korrektur`} className="link">Zeit korrigieren</Link>}
 
       {t.zuschlaege.length > 0 && (
-        <section aria-label="Zuschläge" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section aria-label="Zuschläge" className="spalte g8">
           <h2 className="h2">Zuschläge</h2>
           {konflikte(Object.fromEntries(t.zuschlaege.filter((z) => z.entscheidung !== 'weg').map((z) => [z.art, { typ: z.typ }]))).map(([x, y]) => (
-            <div key={x + y} className="hinweis orange">{zuschlagArt(x).name} und {zuschlagArt(y).name} gibt es nach § 6 Nr. 2 BRTV nicht für dieselbe Zeit. Bitte einen kürzen oder streichen, wenn die Stunden sich überschneiden.</div>
+            <Hinweis key={x + y} farbe="orange">{zuschlagArt(x).name} und {zuschlagArt(y).name} gibt es nach § 6 Nr. 2 BRTV nicht für dieselbe Zeit. Bitte einen kürzen oder streichen, wenn die Stunden sich überschneiden.</Hinweis>
           ))}
           {t.zuschlaege.map((z) => {
             const art = zuschlagArt(z.art);
@@ -245,7 +240,7 @@ export function PTag() {
           <textarea className="eingabe" rows={2} value={pauseGrund} onChange={(e) => setPauseGrund(e.target.value)} aria-label="Begründung Pause" />
         </section>
       )}
-      {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+      {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
       <Fueller />
       {offen && wartet.length > 0 && (
         <div className="hinweis orange">
@@ -255,7 +250,7 @@ export function PTag() {
       )}
       {offen && wartet.length > 0 && d.heute >= frist && <Knopf farbe="rahmen" onClick={() => a.ohneRueckmeldungEntschieden(t.id)}>Ohne Rückmeldung entscheiden</Knopf>}
       {offen ? <Knopf farbe="gruen" gesperrt={wartet.length > 0} onClick={freigeben}>Tag freigeben</Knopf>
-        : <div className="hinweis blau">{t.personId === ich.id ? 'Deinen eigenen Tag gibt die Bauleitung frei.' : (t.polierOk ?? []).includes(ich.id) ? 'Du hast diesen Tag schon freigegeben.' : 'Dieser Tag ist schon weitergegeben.'}</div>}
+        : <Hinweis>{t.personId === ich.id ? 'Deinen eigenen Tag gibt die Bauleitung frei.' : (t.polierOk ?? []).includes(ich.id) ? 'Du hast diesen Tag schon freigegeben.' : 'Dieser Tag ist schon weitergegeben.'}</Hinweis>}
     </Seite>
   );
 }
@@ -296,7 +291,7 @@ export function PKorrektur() {
         <textarea className="eingabe" rows={2} value={grund} onChange={(e) => setGrund(e.target.value)} aria-label="Grund" />
       </div>
       <p className="text">Die alte Zeit bleibt gespeichert. {voll(person(d, t.personId))} sieht die Änderung und kann widersprechen. Freigeben kannst du erst nach der Antwort.</p>
-      {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+      {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
       <Fueller />
       <Knopf onClick={() => {
         if (!alt || !neu) return setFehler('Bitte Zeit wählen.');
@@ -319,7 +314,7 @@ export function PVorschlag() {
       <Zurueck to={bl ? '/b/heute' : '/p/heute'}>Heute</Zurueck>
       {bl && <p className="text">Hier landen die Meldungen der Poliere selbst und von Baustellen ohne Polier (z. B. Lager).</p>}
       <h1 className="h1">Stempeln vergessen</h1>
-      {liste.length === 0 && <div className="hinweis gruen"><strong>Keine offenen Meldungen.</strong></div>}
+      {liste.length === 0 && <Hinweis farbe="gruen" titel="Keine offenen Meldungen." />}
       {liste.map((v) => {
         const r = rechnung(d, v.personId, v.datum);
         return (

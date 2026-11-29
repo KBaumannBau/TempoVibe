@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { IHandyWeg } from '../../components/Icons';
 import { Fueller, Seite, Zurueck, mehrVon } from '../../components/Rahmen';
-import { Auswahl, Erledigt, Knopf, Weiter } from '../../components/Teile';
+import { Auswahl, Erledigt, Hinweis, Knopf, Weiter } from '../../components/Teile';
 import { NeuesPasswort, PasswortFeld } from '../Zugang';
 import { passwortPasst } from '../../domain/zugang';
 import { useDaten, useIch } from '../../domain/store';
@@ -40,7 +40,7 @@ export function Einteilung() {
     <Seite titel={tx("Meine Einteilung")} menue="einteilung">
       <h1 className="h1 gross">{tx("Meine Einteilung")}</h1>
       {karte(d.heute, tx("Heute"))}
-      {aenderung && <div className="hinweis orange"><strong>{tx("Ab morgen andere Baustelle.")}</strong> {' '}{tx("Du bekommst bei jeder Änderung eine Nachricht.")}</div>}
+      {aenderung && <Hinweis farbe="orange" titel={tx("Ab morgen andere Baustelle.")}>{tx("Du bekommst bei jeder Änderung eine Nachricht.")}</Hinweis>}
       {karte(morgen, tx("Morgen"), !aenderung)}
       <Link to="/ma/woche" className="link">{tx("Ganze Woche und Kalender")}</Link>
     </Seite>
@@ -132,7 +132,7 @@ export function Antraege() {
         <Link to="/ma/krank" className="knopf rahmen mittel">{tx("Krank melden")}</Link>
       </div>
       {buOffen && (
-        <Link to="/ma/betriebsurlaub" className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}>
+        <Link to="/ma/betriebsurlaub" className="hinweis orange block-link">
           <strong>{tx("Betriebsurlaub {0}–{1}:", tm(bu.von), tm(bu.bis))}</strong> {' '}{tx("Bitte triff deine Auswahl ›")}</Link>
       )}
       <h2 className="h2">{tx("Meine Anträge")}</h2>
@@ -205,8 +205,8 @@ export function Urlaub() {
         <span className="zahl" style={{ fontSize: 22 }}>{art === 'urlaub' ? tx("{0} Urlaubstage", tage) : tx("{0} vom Konto", stunden(h))}</span>
         <span className="unter">{art === 'urlaub' ? tx("Danach noch {0} Tage frei. Wochenenden und Feiertage zählen nicht.", rest - tage) : tx("Konto jetzt {0}, danach {1}.", stunden(konto), stunden(konto - h))}</span>
       </section>
-      {art === 'urlaub' && tage > rest && <div className="hinweis orange">{tx("Du hast nur noch {0} Urlaubstage.", rest)}</div>}
-      {kontoProblem && <div className="hinweis orange">{winter ? tx("Im Winter geht Frei vom Konto nur bis −50 h.") : tx("Im Sommer geht Frei vom Konto erst ab 100 h auf dem Konto.")} {' '}{tx("Die Oberbauleitung entscheidet trotzdem.")}</div>}
+      {art === 'urlaub' && tage > rest && <Hinweis farbe="orange">{tx("Du hast nur noch {0} Urlaubstage.", rest)}</Hinweis>}
+      {kontoProblem && <Hinweis farbe="orange">{winter ? tx("Im Winter geht Frei vom Konto nur bis −50 h.") : tx("Im Sommer geht Frei vom Konto erst ab 100 h auf dem Konto.")} {' '}{tx("Die Oberbauleitung entscheidet trotzdem.")}</Hinweis>}
       <p className="text">{art === 'urlaub' ? tx("Geht zuerst an die Oberbauleitung ({0}), danach an die Geschäftsleitung.", voll(person(d, d.oberbauleitungId))) : tx("Entscheidet die Oberbauleitung ({0}).", voll(person(d, d.oberbauleitungId)))} {bl ? tx("Bauleiter {0} sieht den Antrag.", voll(person(d, bl.bauleitungId))) : ''}</p>
       <Fueller />
       <Knopf gesperrt={tage === 0} onClick={() => { a.antragStellen({ art, von, bis, tage, stunden: art === 'konto' ? h : undefined }); nav('/ma/antraege'); }}>{tx("Antrag senden")}</Knopf>
@@ -236,7 +236,7 @@ export function Krank() {
       <Seite titel={tx("Krankmeldung gesendet")} menue="antraege">
         <Erledigt titel={tx("Krankmeldung gesendet")} />
         {chef && <>
-          <div className="hinweis orange" role="alert"><strong>{vorSieben ? tx("Ruf bitte bis {0} Uhr {1} an.", KRANK_ANRUF_BIS, voll(chef)) : tx("Ruf bitte sofort {0} an.", voll(chef))}</strong> {tx("Erst nach dem Gespräch ist deine Krankmeldung bestätigt.")}</div>
+          <Hinweis role="alert" farbe="orange" titel={vorSieben ? tx("Ruf bitte bis {0} Uhr {1} an.", KRANK_ANRUF_BIS, voll(chef)) : tx("Ruf bitte sofort {0} an.", voll(chef))}>{tx("Erst nach dem Gespräch ist deine Krankmeldung bestätigt.")}</Hinweis>
           <AnrufKnopf p={chef} />
         </>}
         <Fueller />
@@ -257,7 +257,7 @@ export function Krank() {
         <span className="fett" style={{ fontSize: 16 }}>{wer === 'kind' ? tx("Bescheinigung ab dem 1. Tag") : ab === 1 ? tx("Du brauchst ab heute eine Krankschreibung") : tx("Krankschreibung ab dem 4. Tag")}</span>
         <span className="unter">{tx("Wenn du eine hast, trag die Daten später hier ein. Die Lohnbuchhaltung ruft sie dann bei der Krankenkasse ab.")}</span>
       </section>
-      {chef && <div className="hinweis blau">{tx("Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.", KRANK_ANRUF_BIS, voll(chef))}</div>}
+      {chef && <Hinweis>{tx("Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.", KRANK_ANRUF_BIS, voll(chef))}</Hinweis>}
       <p className="text">{tx("Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.", tm(bis))}</p>
       <label className="check" style={{ fontSize: 16 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> {' '}
         {wer === 'kind' ? tx("Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.") : tx("Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.", ab)}
@@ -294,7 +294,7 @@ export function MehrListe({ gruppen }: { gruppen: { titel: string; punkte: { tex
   return (
     <>
       {gruppen.map((g) => (
-        <section key={g.titel} aria-label={g.titel} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <section key={g.titel} aria-label={g.titel} className="spalte">
           <h2 className="h2">{g.titel}</h2>
           <ul className="liste">
             {g.punkte.map((p) => (
@@ -364,7 +364,7 @@ export function Pin() {
       <h1 className="h1">{tx("Passwort ändern")}</h1>
       {!altOk ? <>
         <PasswortFeld id="alt" label={tx("Dein bisheriges Passwort")} wert={alt} setWert={(x) => { setAlt(x); setFehler(''); }} auto="current-password" />
-        {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+        {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
         <Fueller />
         <Knopf gesperrt={!alt} onClick={() => (passwortPasst(ich, alt) ? setAltOk(true) : setFehler(tx("Das Passwort stimmt nicht.")))}>{tx("Weiter")}</Knopf>
         <span className="klein">{tx("Passwort vergessen? Die Lohnbuchhaltung schickt dir einen neuen Brief mit Einmal-Passwort.")}</span>
@@ -400,7 +400,7 @@ export function Geraete() {
           {g.aktiv ? (
             <Knopf farbe="rahmen-rot" klasse="mittel" onClick={() => a.geraetAbmelden(g.id)}>{tx("Dieses Gerät abmelden")}</Knopf>
           ) : (
-            <div role="status" className="hinweis gruen" style={{ fontSize: 15 }}><strong>{tx("Abgemeldet.")}</strong> {' '}{tx("Es kann nichts mehr senden. Was dort noch nicht gesendet war, trägt dein Polier nach.")}</div>
+            <Hinweis role="status" style={{ fontSize: 15 }} farbe="gruen" titel={tx("Abgemeldet.")}>{tx("Es kann nichts mehr senden. Was dort noch nicht gesendet war, trägt dein Polier nach.")}</Hinweis>
           )}
         </section>
       ))}

@@ -82,12 +82,12 @@ export function PcAuswertungBaustelle() {
         </section>
         <section className="pc-karte">
           <h2>Aufteilung nach Gruppe · {zrName}</h2>
-          {gruppen.map((g) => { const h = [...proPerson.entries()].filter(([id]) => g.f(person(d, id).rolle)).reduce((s, [, x]) => s + x, 0); return <div key={g.name} className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>{g.name}</span><strong>{h1(h)}</strong></div>; })}
-          <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>Auszubildende</span><strong>{h1([...proPerson.entries()].filter(([id]) => person(d, id).gruppe === 'azubi').reduce((s, [, x]) => s + x, 0))}</strong></div>
+          {gruppen.map((g) => { const h = [...proPerson.entries()].filter(([id]) => g.f(person(d, id).rolle)).reduce((s, [, x]) => s + x, 0); return <div key={g.name} className="pk-reihe zwischen"><span>{g.name}</span><strong>{h1(h)}</strong></div>; })}
+          <div className="pk-reihe zwischen"><span>Auszubildende</span><strong>{h1([...proPerson.entries()].filter(([id]) => person(d, id).gruppe === 'azubi').reduce((s, [, x]) => s + x, 0))}</strong></div>
         </section>
       </div>
       <section className="pc-karte">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><h2>Stunden je Mitarbeiter · {zrName}</h2><Pk klein onClick={() => zeige('Der Stundennachweis für den Bauherrn (PDF) wird in der echten Anwendung erstellt.', 'blau')}>Stundennachweis für Bauherrn (PDF)</Pk></div>
+        <div className="pk-reihe zwischen"><h2>Stunden je Mitarbeiter · {zrName}</h2><Pk klein onClick={() => zeige('Der Stundennachweis für den Bauherrn (PDF) wird in der echten Anwendung erstellt.', 'blau')}>Stundennachweis für Bauherrn (PDF)</Pk></div>
         <div className="tab-wrap"><table className="tabelle"><thead><tr><th>Mitarbeiter</th><th>Gruppe</th><th>Anteil</th><th className="r">Stunden</th></tr></thead><tbody>
           {[...proPerson.entries()].sort((x, y) => y[1] - x[1]).map(([id, h]) => { const p = person(d, id); return <tr key={id}><td>{verwaltung ? <Link className="link" to={`/pc/auswertung/mitarbeiter?p=${id}`}>{nameKomma(p)}</Link> : nameKomma(p)}</td><td>{p.gruppe === 'azubi' ? 'Azubi' : p.rolle === 'helfer' ? 'Helfer' : 'Facharbeiter'}</td><td style={{ minWidth: 140 }}><div className="balken"><span style={{ width: `${(h / Math.max(istP, 1)) * 100}%` }} /></div></td><td className="r">{h1(h)}</td></tr>; })}
           {[...angestellt.entries()].map(([id, h]) => <tr key={id} style={{ color: 'var(--text-3)' }}><td>{nameKomma(person(d, id))}</td><td>angestellt</td><td className="klein">umgelegt, keine Buchung auf die Kostenstelle</td><td className="r">({h1(h)})</td></tr>)}

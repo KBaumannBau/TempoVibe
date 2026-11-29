@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Fueller, Seite } from '../../components/Rahmen';
 import { IPause, IPlay, IStop } from '../../components/Icons';
-import { Knopf } from '../../components/Teile';
+import { Hinweis, Knopf } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { bsLang, einteilungAm, person, rechnung, tagVon, voll } from '../../domain/sel';
 import { dauer, kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, stunden, tagLang, tm, uhr, wtKurz } from '../../domain/zeit';
@@ -27,7 +27,7 @@ export function NuHeute() {
   return (
     <Seite titel={tx("Heute")} menue="heute">
       <div className="kopfzeilen"><span className="unter">{tagLang(d.heute)}</span><h1 className="h1 gross">{tx("Hallo {0}", ich.vorname)}</h1><span className="unter">{tx("{0} · Nachunternehmer", firma?.name)}</span></div>
-      {mlOffen && <Link to="/nu/nachweise" className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}><strong>{tx("Mindestlohnerklärung {0}:", monatName(vm))}</strong> {' '}{tx("bitte unterschreiben.")}</Link>}
+      {mlOffen && <Link to="/nu/nachweise" className="hinweis orange block-link"><strong>{tx("Mindestlohnerklärung {0}:", monatName(vm))}</strong> {' '}{tx("bitte unterschreiben.")}</Link>}
       <section className="karte pad" aria-label={tx("Deine Einteilung")}>
         <span className="fett" style={{ fontSize: 14, color: 'var(--gruen)' }}>{tx("Laut Einteilung")}{d.demoStandort === 'passt' ? tx(" · Standort passt") : ''}</span>
         <span className="titel fett" style={{ fontSize: 19, lineHeight: 1.3 }}>{bs ? bsLang(bs) : tx("Heute nicht eingeteilt")}</span>
@@ -44,7 +44,7 @@ export function NuHeute() {
       </>}
       {r.zustand === 'fertig' && <>
         <section className="karte pad"><span className="fett">{tx("Arbeitsende {0} · Pausen {1} Min.", uhr(r.ende!.zeit), Math.round(r.pauseMin))}</span><span className="unter">{tx("Bisher gearbeitet: {0}.", stunden(r.arbeitMin / 60))}</span></section>
-        {gesendet ? <div className="hinweis gruen"><strong>{tx("Tag gesendet.")}</strong> {' '}{tx("Gesendet an {0}. Er prüft deine Stunden und gibt sie frei.", polier ? tx("Polier {0}", voll(polier)) : tx("den Polier"))}</div>
+        {gesendet ? <Hinweis farbe="gruen" titel={tx("Tag gesendet.")}>{tx("Gesendet an {0}. Er prüft deine Stunden und gibt sie frei.", polier ? tx("Polier {0}", voll(polier)) : tx("den Polier"))}</Hinweis>
           : <Knopf onClick={() => a.tagSenden(d.heute)}>{tx("Tag an Polier senden")}</Knopf>}
       </>}
       {r.zustand !== 'aus' && <p className="klein">{tx("Dein Standort wird nur beim Tippen auf Start, Pause und Ende mit der Baustelle verglichen. Er wird nicht gespeichert.")}</p>}
@@ -115,9 +115,9 @@ function Unterschrift({ fertig }: { fertig: (leer: boolean) => void }) {
     g.stroke(); setLeer(false); fertig(false);
   };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="spalte">
       <canvas ref={ref} className="signatur" aria-label={tx("Unterschriftsfeld")} onDoubleClick={beispiel} />
-      <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><span className="klein">{leer ? tx("Hier mit dem Finger unterschreiben.") : tx("Unterschrift erfasst.")}</span><button type="button" className="link" onClick={beispiel}>{tx("Beispiel-Unterschrift (Demo)")}</button></div>
+      <div className="pk-reihe zwischen"><span className="klein">{leer ? tx("Hier mit dem Finger unterschreiben.") : tx("Unterschrift erfasst.")}</span><button type="button" className="link" onClick={beispiel}>{tx("Beispiel-Unterschrift (Demo)")}</button></div>
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function NuNachweise() {
       <section className="karte pad" aria-label={tx("Mindestlohn")}>
         <span className="fett" style={{ fontSize: 17 }}>{tx("Mindestlohn · {0}", monatName(vm))}</span>
         <span className="unter">{tx("Eine Unterschrift im Monat, für dich persönlich.")}</span>
-        {st === 'unterschrieben' ? <div className="hinweis gruen"><strong>{tx("Unterschrieben.")}</strong> {' '}{tx("Die nächste Unterschrift ist nach dem Monatsende fällig.")}</div> : <>
+        {st === 'unterschrieben' ? <Hinweis farbe="gruen" titel={tx("Unterschrieben.")}>{tx("Die nächste Unterschrift ist nach dem Monatsende fällig.")}</Hinweis> : <>
           <span className="fett">{tx("Persönliche Mindestlohnerklärung")}</span>
           <p className="text">{tx("Ich erkläre, dass ich für meine Arbeit im Monat {0} von meinem Arbeitgeber {1} mindestens den gesetzlichen Mindestlohn (13,90 € brutto je Stunde, 2026) erhalten habe.", monatName(vm), firma?.name)}</p>
           <Unterschrift fertig={setLeer} />
@@ -147,7 +147,7 @@ export function NuNachweise() {
       <section className="karte pad" aria-label={tx("Ausweis")}>
         <span className="fett">{tx("Ausweis")}</span>
         {ich.ausweis ? <span className="unter">{tx("{0}, gültig bis {1}{2} · gesehen von {3} am {4}", ich.ausweis.art, tm(ich.ausweis.bis), ich.ausweis.bis.slice(0, 4), ich.ausweis.gesehenVon, tm(ich.ausweis.am))}</span> : <span className="unter">{tx("Noch nicht gesehen. Zeig deinen Ausweis dem Polier oder im Büro.")}</span>}
-        {ich.ausweis && ich.ausweis.bis < plusTage(d.heute, 30) && <div className="hinweis orange">{tx("Dein Ausweis läuft bald ab. Zeig den neuen Ausweis dem Polier oder im Büro.")}</div>}
+        {ich.ausweis && ich.ausweis.bis < plusTage(d.heute, 30) && <Hinweis farbe="orange">{tx("Dein Ausweis läuft bald ab. Zeig den neuen Ausweis dem Polier oder im Büro.")}</Hinweis>}
         <span className="klein">{tx("Es wird keine Kopie und keine Nummer gespeichert.")}</span>
       </section>
       <section className="karte pad" aria-label={tx("A1-Bescheinigung")}>

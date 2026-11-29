@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Auswahl, BaustelleWahl, Haken, Knopf, Weiter, ZuschlagInfo } from '../../components/Teile';
+import { Auswahl, BaustelleWahl, Haken, Hinweis, Knopf, LinkZeile, Weiter, ZuschlagInfo } from '../../components/Teile';
 import { useDaten, useIch } from '../../domain/store';
 import {
   antraegeFuerBauleitung, baustelle, baustellenVonBauleitung, bsLang, bsName, einteilungAm, helferStunden, hinweiseTag, nachtragSumme, offeneHelferBauleitung, offeneWidersprueche, person, rechnung, stundenJeBaustelle, stundenTag, tageBeiBauleitung, tagVon, urlaubRest, voll, vorschlaegeFuerBauleitung, wartetAufBauleitung,
@@ -43,15 +43,10 @@ export function BHeute() {
         <h1 className="h1 gross">Servus {ich.vorname}</h1>
       </div>
       <KrankAnrufe />
-      {aufgaben.length === 0 ? <div className="hinweis gruen"><strong>Alles erledigt.</strong></div> : (
+      {aufgaben.length === 0 ? <Hinweis farbe="gruen" titel="Alles erledigt." /> : (
         <ul className="liste">
           {aufgaben.map((x) => (
-            <li key={x.text}>
-              <Link to={x.to} className="zeile" style={{ minHeight: 60 }}>
-                <span className="wachs"><span className="name">{x.text}</span><span className="klein">{x.unter}</span></span>
-                <Weiter />
-              </Link>
-            </li>
+            <LinkZeile key={x.text} to={x.to} titel={x.text} unter={x.unter} />
           ))}
         </ul>
       )}
@@ -81,7 +76,7 @@ export function BFreigabe() {
       <h1 className="h1 gross">Freigabe</h1>
       <BaustelleWahl liste={gruppen.map((x) => x.baustelle)} wert={g.baustelle.id} setWert={setBs} />
       {g.baustelle.polierId && <span className="unter">Polier {voll(person(d, g.baustelle.polierId))}</span>}
-      {g.tage.length === 0 ? <div className="hinweis gruen"><strong>Nichts offen</strong> auf {bsName(g.baustelle)}.</div> : (
+      {g.tage.length === 0 ? <Hinweis farbe="gruen" titel="Nichts offen">auf {bsName(g.baustelle)}.</Hinweis> : (
         <>
           <span className="unter">{g.tage.length} {g.tage.length === 1 ? 'Tag' : 'Tage'} · zusammen {stunden(summe)}</span>
           {mit.length > 0 && <><h2 className="h2">Mit Hinweis ({mit.length})</h2><ul className="liste">{mit.map((t) => <TagZeileB key={t.id} d={d} t={t} />)}</ul></>}
@@ -111,12 +106,12 @@ export function BTag() {
     <Seite titel="Tag" menue="freigabe">
       <Zurueck to="/b/freigabe">Freigabe</Zurueck>
       <div className="kopfzeilen"><span className="unter">{tagLang(t.datum)} · {bsName(baustelle(d, r.gueltig[0]?.baustelleId))}</span><h1 className="h1">{voll(person(d, t.personId))}</h1></div>
-      {hinweiseTag(d, t).map((x) => <div key={x} className="hinweis orange" style={{ fontSize: 15 }}>{x}</div>)}
+      {hinweiseTag(d, t).map((x) => <Hinweis key={x} style={{ fontSize: 15 }} farbe="orange">{x}</Hinweis>)}
       <ol aria-label="Zeiten" className="liste">
         {r.gueltig.map((s) => (
           <li key={s.id} className="zeile">
             <span className="fett tab" style={{ width: 56 }}>{uhr(s.zeit)}</span>
-            <span style={{ flexGrow: 1 }}>{s.raucher ? "Raucherpause" : artName(s.art)}</span>
+            <span className="grow">{s.raucher ? "Raucherpause" : artName(s.art)}</span>
             {s.herkunft !== 'gestempelt' && <span className="klein">{s.herkunft === 'korrektur' ? 'vom Polier' : s.herkunft === 'polier_ohne_handy' ? 'ohne Handy' : s.herkunft}</span>}
           </li>
         ))}
@@ -143,7 +138,7 @@ export function BTag() {
       )}
       <span className="fett">Gearbeitet {stunden(r.arbeitMin / 60)} · Pause {Math.round(r.pauseMin)} Min.</span>
       {t.zuschlaege.length > 0 && (
-        <section aria-label="Zuschläge" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <section aria-label="Zuschläge" className="spalte g8">
           <h2 className="h2">Zuschläge</h2>
           {t.zuschlaege.map((z) => (
             <div key={z.id} className="karte pad">
@@ -156,13 +151,13 @@ export function BTag() {
         </section>
       )}
       <Fueller />
-      {offen && ws.length > 0 && <div className="hinweis orange">Erst den Widerspruch entscheiden, dann freigeben.</div>}
+      {offen && ws.length > 0 && <Hinweis farbe="orange">Erst den Widerspruch entscheiden, dann freigeben.</Hinweis>}
       {offen ? (
         <div className="zwei">
           {t.polierFreigabeVon ? <Link to={`/b/tag/${t.id}/zurueck`} className="knopf rahmen-rot mittel">Zurück an Polier</Link> : <span />}
           <Knopf farbe="gruen" klasse="mittel" gesperrt={ws.length > 0} onClick={() => { a.bauleitungFreigeben([t.id]); nav('/b/freigabe'); }}>Freigeben</Knopf>
         </div>
-      ) : <div className="hinweis blau">Status: {t.status === 'freigegeben' ? 'an die Lohnbuchhaltung' : t.status === 'bei_bauleitung' ? (t.personId === ich.id ? 'bei der Oberbauleitung' : 'beim anderen Bauleiter') : 'beim Polier'}</div>}
+      ) : <Hinweis>Status: {t.status === 'freigegeben' ? 'an die Lohnbuchhaltung' : t.status === 'bei_bauleitung' ? (t.personId === ich.id ? 'bei der Oberbauleitung' : 'beim anderen Bauleiter') : 'beim Polier'}</Hinweis>}
     </Seite>
   );
 }
@@ -189,7 +184,7 @@ export function BZurueck() {
         </div>
         <textarea className="eingabe" rows={3} value={grund} onChange={(e) => setGrund(e.target.value)} aria-label="Grund" />
       </div>
-      {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+      {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
       <Fueller />
       <Knopf farbe="rot" onClick={() => { if (!grund.trim()) return setFehler('Bitte einen Grund angeben.'); a.zurueckAnPolier(t.id, grund.trim()); nav('/b/freigabe'); }}>Zurückschicken</Knopf>
     </Seite>
@@ -206,9 +201,9 @@ export function BGegenzeichnen() {
     <Seite titel="Gegenzeichnen" menue="heute">
       <Zurueck to="/b/heute">Heute</Zurueck>
       <h1 className="h1">Helfer und NU gegenzeichnen</h1>
-      {offen.length === 0 && <div className="hinweis gruen"><strong>Alles gegengezeichnet.</strong></div>}
+      {offen.length === 0 && <Hinweis farbe="gruen" titel="Alles gegengezeichnet." />}
       {nachBs.map((bid) => (
-        <section key={bid} aria-label={bsName(baustelle(d, bid))} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <section key={bid} aria-label={bsName(baustelle(d, bid))} className="spalte">
           <h2 className="h2">{bsName(baustelle(d, bid))}</h2>
           <ul className="liste">
             {offen.filter((h) => h.baustelleId === bid).map((h) => {
@@ -246,17 +241,12 @@ export function BUrlaub() {
   return (
     <Seite titel="Urlaub" menue="heute">
       <h1 className="h1 gross">Urlaub und Anträge</h1>
-      <div className="hinweis blau">Anträge entscheidet die Oberbauleitung ({voll(person(d, d.oberbauleitungId))}). Du siehst die Anträge deiner Leute zur Info.</div>
+      <Hinweis>Anträge entscheidet die Oberbauleitung ({voll(person(d, d.oberbauleitungId))}). Du siehst die Anträge deiner Leute zur Info.</Hinweis>
       <h2 className="h2">Noch nicht entschieden ({offen.length})</h2>
-      {offen.length === 0 ? <div className="hinweis gruen"><strong>Nichts offen.</strong></div> : (
+      {offen.length === 0 ? <Hinweis farbe="gruen" titel="Nichts offen." /> : (
         <ul className="liste">
           {offen.map((a) => (
-            <li key={a.id}>
-              <Link to={`/b/antrag/${a.id}`} className="zeile" style={{ minHeight: 60 }}>
-                <span className="wachs"><span className="name">{voll(person(d, a.personId))}</span><span className="klein">{ANTRAG_TEXT[a.art]} · {tm(a.von)}–{tm(a.bis)} · {a.art === 'konto' ? stunden(a.stunden ?? 0) : `${a.tage} Tage`} · {STATUS_TEXT[a.status]}</span></span>
-                <Weiter />
-              </Link>
-            </li>
+            <LinkZeile key={a.id} to={`/b/antrag/${a.id}`} titel={voll(person(d, a.personId))} unter={<>{ANTRAG_TEXT[a.art]} · {tm(a.von)}–{tm(a.bis)} · {a.art === 'konto' ? stunden(a.stunden ?? 0) : `${a.tage} Tage`} · {STATUS_TEXT[a.status]}</>} />
           ))}
         </ul>
       )}
@@ -295,9 +285,9 @@ export function BAntrag() {
         <span className="unter">Baustelle {bsName(bs)}</span>
       </section>
       {gleichzeitig.length > 0 ? (
-        <div className="hinweis orange"><strong>Gleichzeitig frei in der Kolonne:</strong> {gleichzeitig.map((y) => `${voll(person(d, y.personId))} (${tm(y.von)}–${tm(y.bis)})`).join(', ')}</div>
-      ) : <div className="hinweis gruen">Niemand aus der Kolonne ist in dieser Zeit frei.</div>}
-      <div className="hinweis blau">Status: <strong>{STATUS_TEXT[x.status]}</strong>{x.ablehnGrund ? ` · Grund: ${x.ablehnGrund}` : ''}</div>
+        <Hinweis farbe="orange" titel="Gleichzeitig frei in der Kolonne:">{gleichzeitig.map((y) => `${voll(person(d, y.personId))} (${tm(y.von)}–${tm(y.bis)})`).join(', ')}</Hinweis>
+      ) : <Hinweis farbe="gruen">Niemand aus der Kolonne ist in dieser Zeit frei.</Hinweis>}
+      <Hinweis>Status: <strong>{STATUS_TEXT[x.status]}</strong>{x.ablehnGrund ? ` · Grund: ${x.ablehnGrund}` : ''}</Hinweis>
       <Fueller />
       <span className="klein">Entscheiden muss die Oberbauleitung ({voll(person(d, d.oberbauleitungId))}). Passt der Zeitraum nicht zur Baustelle, sag ihr Bescheid.</span>
     </Seite>
@@ -345,12 +335,7 @@ export function BBaustellen() {
       <h1 className="h1 gross">Baustellen</h1>
       <ul className="liste">
         {baustellenVonBauleitung(d, ich.id).map((b) => (
-          <li key={b.id}>
-            <Link to={`/b/baustelle/${b.id}`} className="zeile" style={{ minHeight: 60 }}>
-              <span className="wachs"><span className="name">{bsName(b)}</span><span className="klein">{b.plzOrt}{b.polierId ? ` · Polier ${person(d, b.polierId).nachname}` : ''}</span></span>
-              <Weiter />
-            </Link>
-          </li>
+          <LinkZeile key={b.id} to={`/b/baustelle/${b.id}`} titel={bsName(b)} unter={<>{b.plzOrt}{b.polierId ? ` · Polier ${person(d, b.polierId).nachname}` : ''}</>} />
         ))}
       </ul>
     </Seite>
@@ -415,7 +400,7 @@ export function BNachtrag() {
       {feld('stunden', 'Stunden')}
       <Auswahl label="Status" spalten={3} klein wert={status} setWert={setStatus} optionen={[{ wert: 'angeboten' as const, text: 'angeboten' }, { wert: 'beauftragt' as const, text: 'beauftragt' }, { wert: 'abgelehnt' as const, text: 'abgelehnt' }]} />
       <span className="fett">Summe {euroAbw(summe)}</span>
-      {fehler && <div role="alert" className="hinweis rot">{fehler}</div>}
+      {fehler && <Hinweis role="alert" farbe="rot">{fehler}</Hinweis>}
       <Fueller />
       <Knopf onClick={() => {
         if (!f.bezeichnung.trim()) return setFehler('Bitte eine Bezeichnung eingeben.');
@@ -444,7 +429,7 @@ export function BMehr() {
     <Seite titel="Mehr" menue="mehr">
       <h1 className="h1 gross">Mehr</h1>
       <MehrListe gruppen={gruppen} />
-      <div className="hinweis blau"><strong>Disposition und Auswertungen</strong> gibt es nur am PC.</div>
+      <Hinweis><strong>Disposition und Auswertungen</strong> gibt es nur am PC.</Hinweis>
       <Demo abmelden={() => { abmelden(); nav('/'); }} />
     </Seite>
   );

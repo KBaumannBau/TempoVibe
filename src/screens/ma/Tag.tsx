@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Erledigt, Haken, Knopf, ZuschlagInfo } from '../../components/Teile';
+import { Erledigt, Haken, Hinweis, Knopf, ZuschlagInfo } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { baustelleVonTag, bsName, hatZuschlaege, kontoStand, person, rechnung, tagVon, voll } from '../../domain/sel';
 import type { ZuschlagEintrag } from '../../domain/types';
@@ -30,12 +30,12 @@ export function TagAbschluss() {
 /** Hinweis, solange das Arbeitsende fehlt */
 function NichtBeendet({ vergangen }: { vergangen?: boolean }) {
   if (vergangen) return <>
-    <div className="hinweis orange"><strong>{tx("Arbeitsende fehlt.")}</strong> {' '}{tx("Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.")}</div>
+    <Hinweis farbe="orange" titel={tx("Arbeitsende fehlt.")}>{tx("Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.")}</Hinweis>
     <Fueller />
     <Link to="/ma/vergessen" className="knopf blau">{tx("Stempeln vergessen melden")}</Link>
   </>;
   return <>
-    <div className="hinweis orange"><strong>{tx("Der Tag ist noch nicht beendet.")}</strong> {' '}{tx("Stempel zuerst das Arbeitsende oder melde es als vergessen.")}</div>
+    <Hinweis farbe="orange" titel={tx("Der Tag ist noch nicht beendet.")}>{tx("Stempel zuerst das Arbeitsende oder melde es als vergessen.")}</Hinweis>
     <Link to="/ma/vergessen" className="link">{tx("Eine Zeit fehlt oder ist falsch")}</Link>
     <Fueller />
     <Link to="/ma/heute" className="knopf rahmen">{tx("Zum Stempeln")}</Link>
@@ -64,12 +64,12 @@ export function TagPruefen() {
         {mitZ && <Schritte n={2} von={2} />}
         <h1 className="h1" style={{ marginTop: 4 }}>{tagLang(datum)}</h1>
       </div>
-      {tag?.nachgetragenVon && <div className="hinweis blau">{tx("Dein Polier {0} hat diese Zeiten nachgetragen. Prüfe sie und sende den Tag.", voll(person(d, tag.nachgetragenVon)))}</div>}
+      {tag?.nachgetragenVon && <Hinweis>{tx("Dein Polier {0} hat diese Zeiten nachgetragen. Prüfe sie und sende den Tag.", voll(person(d, tag.nachgetragenVon)))}</Hinweis>}
       <ol aria-label={tx("Zeiten des Tages")} className="liste">
         {r.gueltig.map((s) => (
           <li key={s.id} className="zeile">
             <span className="fett tab" style={{ width: 56 }}>{uhr(s.zeit)}</span>
-            <span style={{ flexGrow: 1 }}>{s.raucher ? tx("Raucherpause") : artName(s.art)}{s.herkunft === 'korrektur' ? tx(" (vom Polier)") : ''}</span>
+            <span className="grow">{s.raucher ? tx("Raucherpause") : artName(s.art)}{s.herkunft === 'korrektur' ? tx(" (vom Polier)") : ''}</span>
             {s.standort === 'passt' && <span className="ok" style={{ fontSize: 14 }}>{tx("Standort passt")}</span>}
             {s.standort === 'weicht_ab' && <span className="warn" style={{ fontSize: 14 }}>{tx("weicht ab, begründet")}</span>}
           </li>
@@ -81,7 +81,7 @@ export function TagPruefen() {
         <div className="kopfzeilen"><span className="klein">{tx("Soll")}</span><span className="zahl" style={{ fontSize: 22 }}>{stunden(soll)}</span></div>
         <div className="kopfzeilen"><span className="klein">{tx("Konto")}</span><span className="zahl" style={{ fontSize: 22 }}>{vorzeichen(ist - soll)}</span></div>
       </section>}
-      {r.pauseAutoMin > 0 && <div className="hinweis orange"><strong>{tx("Zu wenig Pause.")}</strong> {' '}{tx("Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.", r.pauseAutoMin)}</div>}
+      {r.pauseAutoMin > 0 && <Hinweis farbe="orange" titel={tx("Zu wenig Pause.")}>{tx("Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.", r.pauseAutoMin)}</Hinweis>}
       {unfertig ? <NichtBeendet vergangen={r.endeFehlt} /> : <>
         {mitZ && (
           <section aria-label={tx("Zuschläge")} className="karte pad">
@@ -179,8 +179,8 @@ export function Zuschlaege() {
         );
       })}
       {!alle && <button type="button" className="link" onClick={() => setAlle(true)}>{tx("Weitere Zuschläge anzeigen ({0})", weitere)}</button>}
-      {zuViel && <div className="hinweis orange">{tx("Ein Zuschlag hat mehr Stunden als dein Arbeitstag ({0}).", stunden(istH))}</div>}
-      {konflikt.map(([x, y]) => <div key={x + y} className="hinweis orange">{tx("„{0}“ und „{1}“ gibt es nicht zusammen für dieselbe Zeit. Lies dazu „Wann gibt es das?“. Der Polier prüft das.", tx(zuschlagArt(x).name), tx(zuschlagArt(y).name))}</div>)}
+      {zuViel && <Hinweis farbe="orange">{tx("Ein Zuschlag hat mehr Stunden als dein Arbeitstag ({0}).", stunden(istH))}</Hinweis>}
+      {konflikt.map(([x, y]) => <Hinweis key={x + y} farbe="orange">{tx("„{0}“ und „{1}“ gibt es nicht zusammen für dieselbe Zeit. Lies dazu „Wann gibt es das?“. Der Polier prüft das.", tx(zuschlagArt(x).name), tx(zuschlagArt(y).name))}</Hinweis>)}
       <p className="text" style={{ fontSize: 14 }}>{tx("Zuschläge gibt es nur für die Stunden, in denen du die Arbeit wirklich machst, und nur mit der vorgeschriebenen Schutzausrüstung. Grundlage: § 6 Rahmentarifvertrag Bau.")}</p>
       <Fueller />
       <p className="klein" style={{ margin: 0 }}>{tx("Der Polier prüft deine Zuschläge.")}</p>
@@ -250,7 +250,7 @@ export function Korrektur() {
         <span className="unter">{tx("{0} gearbeitet", stunden(r.arbeitMin / 60))}</span>
       </section>
       {k.antwort ? (
-        <div className="hinweis gruen"><strong>{k.antwort === 'bestaetigt' ? tx("Du hast bestätigt.") : tx("Du hast widersprochen.")}</strong> {k.antwort === 'widerspruch' ? tx("Die Bauleitung entscheidet.") : ''}</div>
+        <Hinweis farbe="gruen" titel={k.antwort === 'bestaetigt' ? tx("Du hast bestätigt.") : tx("Du hast widersprochen.")}>{k.antwort === 'widerspruch' ? tx("Die Bauleitung entscheidet.") : ''}</Hinweis>
       ) : widerspruch ? (
         <>
           <div className="feld"><label htmlFor="wtext">{tx("Was stimmt nicht? (Pflicht)")}</label><textarea id="wtext" className="eingabe" rows={3} value={text} onChange={(e) => setText(e.target.value)} /></div>

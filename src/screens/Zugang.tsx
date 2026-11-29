@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Fueller, Seite, startVon } from '../components/Rahmen';
-import { Auswahl, Knopf } from '../components/Teile';
+import { Auswahl, Hinweis, Knopf } from '../components/Teile';
 import { useDaten } from '../domain/store';
 import { plusTage, tmj } from '../domain/zeit';
 import { BRIEF_TAGE, DEMO_EINMAL, DEMO_PASSWORT, einmalPasst, passwortFehler, passwortPasst } from '../domain/zugang';
@@ -43,7 +43,7 @@ export function NeuesPasswort({ verboten, fertig, knopf }: { verboten: string[];
     <PasswortFeld id="pw1" label={tx("Neues Passwort")} wert={pw1} setWert={(x) => { setPw1(x); setFehler(''); }} auto="new-password" />
     <PasswortFeld id="pw2" label={tx("Neues Passwort wiederholen")} wert={pw2} setWert={(x) => { setPw2(x); setFehler(''); }} auto="new-password" />
     <span className="klein">{tx("Mindestens 8 Zeichen, mit mindestens einem Buchstaben und einer Ziffer. Gib das Passwort niemandem weiter, auch nicht dem Polier.")}</span>
-    {fehler && <div className="hinweis orange" role="alert">{fehler}</div>}
+    {fehler && <Hinweis role="alert" farbe="orange">{fehler}</Hinweis>}
     <Fueller />
     <Knopf gesperrt={!pw1 || !pw2} onClick={los}>{knopf}</Knopf>
   </>;
@@ -53,7 +53,7 @@ export function NeuesPasswort({ verboten, fertig, knopf }: { verboten: string[];
 export function BriefInhalt({ p, passwort, erstellt, gueltigBis }: { p: Person; passwort: string; erstellt: string; gueltigBis: string }) {
   const nu = p.rolle === 'nu';
   return (
-    <div className="text" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="text spalte g8">
       <span className="klein">{tx("K. Baumann Baugesellschaft · Lohnbuchhaltung · {0}", tmj(erstellt))}</span>
       <span className="fett">{tx("Dein Zugang zur Stundenerfassung")}</span>
       <span>{nu
@@ -122,7 +122,7 @@ export function Registrierung() {
         <div className="feld"><label htmlFor="rb">{tx("Benutzername")}</label><input id="rb" className="eingabe" autoComplete="username" autoCapitalize="characters" value={benutzer} onChange={(e) => { setBenutzer(e.target.value); setMeldung(''); }} /></div>
         <PasswortFeld id="re" label={tx("Einmal-Passwort aus dem Brief")} wert={einmal} setWert={(x) => { setEinmal(x); setMeldung(''); }} auto="one-time-code" />
         <span className="klein">{tx("Demo: Benutzername {0}, Einmal-Passwort {1}.", demo.persNr, demo.brief?.passwort ?? DEMO_EINMAL)} <button type="button" className="link" onClick={() => { setBenutzer(demo.persNr); setEinmal(demo.brief?.passwort ?? DEMO_EINMAL); }}>{tx("eintragen")}</button></span>
-        {meldung && <div className="hinweis orange" role="alert">{meldung}</div>}
+        {meldung && <Hinweis role="alert" farbe="orange">{meldung}</Hinweis>}
         <Fueller />
         <Knopf gesperrt={!benutzer || !einmal || fehler >= 5} onClick={pruefen}>{tx("Anmelden")}</Knopf>
         <span className="klein">{tx("Brief verloren oder abgelaufen? Die Lohnbuchhaltung schickt dir einen neuen. Der alte gilt dann nicht mehr.")}</span>
@@ -208,10 +208,10 @@ export function Sperre() {
       <div className="feld"><label htmlFor="ab">{tx("Benutzername")}</label><input id="ab" className="eingabe" autoComplete="username" autoCapitalize="characters" value={benutzer} onChange={(e) => { setBenutzer(e.target.value); setMeldung(''); }} /></div>
       <PasswortFeld id="ap" label={tx("Passwort")} wert={pw} setWert={(x) => { setPw(x); setMeldung(''); }} auto="current-password" />
       <span className="klein">{tx("Demo: Benutzername 1001 (Stefan), Passwort {0}.", DEMO_PASSWORT)}</span>
-      {meldung && <div className="hinweis orange" role="alert">{meldung}</div>}
+      {meldung && <Hinweis role="alert" farbe="orange">{meldung}</Hinweis>}
       <Knopf gesperrt={!benutzer || !pw || fehler >= 5} onClick={los}>{tx("Anmelden")}</Knopf>
       <button type="button" className="link" style={{ alignSelf: 'center' }} onClick={() => setVergessen(!vergessen)}>{tx("Passwort vergessen?")}</button>
-      {vergessen && <div className="hinweis blau">{tx("Melde dich bei der Lohnbuchhaltung oder sag deinem Polier Bescheid. Du bekommst einen neuen Brief mit Einmal-Passwort per Post. Dein altes Passwort gilt dann nicht mehr.")}</div>}
+      {vergessen && <Hinweis>{tx("Melde dich bei der Lohnbuchhaltung oder sag deinem Polier Bescheid. Du bekommst einen neuen Brief mit Einmal-Passwort per Post. Dein altes Passwort gilt dann nicht mehr.")}</Hinweis>}
       <Fueller />
       <Link className="knopf rahmen" to="/registrierung">{tx("Erste Anmeldung mit Brief")}</Link>
     </Seite>

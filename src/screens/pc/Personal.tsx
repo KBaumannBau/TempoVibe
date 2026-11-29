@@ -129,7 +129,7 @@ function Detail({ p, d, a, zeige }: { p: Person; d: Daten; a: ReturnType<typeof 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <section className="pc-karte">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+        <div className="pk-reihe zwischen">
           <h2 style={{ fontSize: 22 }}>{voll(p)}</h2>
           <div className="pk-reihe">
             {zeitAenderung && <label className="pc-feld" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><span>Gruppe und Arbeitszeit gelten ab</span><input type="date" min={stichtag} value={ab} onChange={(e) => setAb(e.target.value < stichtag ? stichtag : e.target.value)} /></label>}
@@ -181,7 +181,7 @@ function Detail({ p, d, a, zeige }: { p: Person; d: Daten; a: ReturnType<typeof 
         </section>
       </div>
       <section className="pc-karte">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><h2>App-Zugang</h2><Pill farbe={ZUGANG[p.zugang].f}>{ZUGANG[p.zugang].t}</Pill></div>
+        <div className="pk-reihe zwischen"><h2>App-Zugang</h2><Pill farbe={ZUGANG[p.zugang].f}>{ZUGANG[p.zugang].t}</Pill></div>
         <div className="pc-formular">
           <label className="pc-feld"><span>E-Mail-Adresse (freiwillig, nur Kontakt)</span><input type="email" value={mail} onChange={(e) => setMail(e.target.value)} /></label>
           <label className="pc-feld"><span>Handynummer (freiwillig)</span><input value={handy} onChange={(e) => setHandy(e.target.value)} /></label>
@@ -475,7 +475,7 @@ export function PcBetriebsurlaub() {
               <div className="pk-reihe" style={{ marginTop: 8 }}><Pk onClick={() => setFrage(false)}>Abbrechen</Pk><Pk farbe="blau" onClick={() => { a.betriebsurlaubFestlegen(von, bis); setFrage(false); zeige('Betriebsurlaub festgelegt. Die Mitarbeiter sind benachrichtigt.'); }}>Ja, festlegen</Pk></div></div>}
       </section>
       <section className="pc-karte">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><h2>Feiertage Bayern {jahr}</h2><Reiter label="Jahr" wert={String(jahr)} setWert={(j) => setJahr(Number(j))} optionen={[String(jahr === Number(d.heute.slice(0, 4)) ? jahr : jahr - 1), String((jahr === Number(d.heute.slice(0, 4)) ? jahr : jahr - 1) + 1)].map((j) => ({ wert: j, text: j }))} /></div>
+        <div className="pk-reihe zwischen"><h2>Feiertage Bayern {jahr}</h2><Reiter label="Jahr" wert={String(jahr)} setWert={(j) => setJahr(Number(j))} optionen={[String(jahr === Number(d.heute.slice(0, 4)) ? jahr : jahr - 1), String((jahr === Number(d.heute.slice(0, 4)) ? jahr : jahr - 1) + 1)].map((j) => ({ wert: j, text: j }))} /></div>
         <span className="klein">Werden automatisch berechnet und in allen Kalendern, Urlaubsanträgen und im Soll berücksichtigt.</span>
         <div className="tab-wrap"><table className="tabelle"><tbody>{fh.map(([k, n]) => <tr key={k}><td>{wtKurz(k)} {tmj(k)}</td><td>{n}</td><td className="klein">{istWerktag(k) || ['Sa', 'So'].includes(wtKurz(k)) ? (['Sa', 'So'].includes(wtKurz(k)) ? 'fällt aufs Wochenende' : '') : 'Feiertagslohn'}</td></tr>)}</tbody></table></div>
         <span className="klein">Mariä Himmelfahrt (15.08.) gilt am Betriebssitz als Feiertag. Nicht gesetzlich, aber tariflich arbeitsfrei: 24.12. und 31.12. Buß- und Bettag ist in Bayern kein Feiertag.</span>

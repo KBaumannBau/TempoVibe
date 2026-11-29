@@ -76,7 +76,7 @@ export function PcStunden() {
       </div>
 
       <section className="pc-karte" aria-label="Export">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+        <div className="pk-reihe zwischen">
           <div className="kopfzeilen">
             <h2>Export an die Lohnabrechnung: ZEITERF.DAT</h2>
             <span className="klein">{ex.length} Zeilen bereit{fertigeExporte.length ? ` · schon exportiert: ${fertigeExporte.map((e) => `${tm(e.erstellt.slice(0, 10))} ${uhr(e.erstellt)} (${e.zeilen.length})`).join(', ')}` : ''}</span>
@@ -99,7 +99,7 @@ export function PcStunden() {
         )}
       </section>
 
-      <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+      <div className="pk-reihe zwischen">
         <Reiter label="Gruppe" wert={gruppe} setWert={setGruppe} optionen={[
           { wert: 'gew', text: `Gewerbliche und Azubis (${gew.filter((z) => z.stand !== 'uebernommen').length} offen)` },
           { wert: 'ang', text: `Angestellte (${ang.filter((z) => z.stand !== 'uebernommen').length} offen)` },
@@ -231,7 +231,7 @@ export function PcNachtstunden() {
         </table>
       </div>
       <section className="pc-karte">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+        <div className="pk-reihe zwischen">
           <h2>Mail an die Lohnabrechnung (wird automatisch erstellt)</h2>
           <div className="pk-reihe">
             <Pk gesperrt={!an.length} onClick={() => { navigator.clipboard?.writeText(mailText).catch(() => {}); zeige(`Mailtext mit ${an.length} Zeilen in die Zwischenablage kopiert.`); }}>Text kopieren</Pk>
@@ -241,7 +241,7 @@ export function PcNachtstunden() {
         </div>
         {!abgeschlossen && <span className="warn" style={{ fontSize: 14 }}>„Als versendet markieren“ ist gesperrt, solange {monatName(m)} nicht abgeschlossen ist.</span>}
         <div className="mono" style={{ background: '#f8fafb', border: '1px solid var(--linie)', borderRadius: 10, padding: 14, whiteSpace: 'pre-wrap' }}>{mailText}</div>
-        {versendet && <div className="meldung gruen pk-reihe" style={{ justifyContent: 'space-between' }}><span>Als versendet dokumentiert: {tm(versendet.slice(0, 10))} {uhr(versendet)} Uhr. Die Tabelle ist damit gesperrt.</span><Pk klein onClick={() => a.nachtMailVersendet(m, false)}>Versand zurücknehmen</Pk></div>}
+        {versendet && <div className="meldung gruen pk-reihe zwischen"><span>Als versendet dokumentiert: {tm(versendet.slice(0, 10))} {uhr(versendet)} Uhr. Die Tabelle ist damit gesperrt.</span><Pk klein onClick={() => a.nachtMailVersendet(m, false)}>Versand zurücknehmen</Pk></div>}
       </section>
     </PcSeite>
   );

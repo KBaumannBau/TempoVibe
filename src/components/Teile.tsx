@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { zuschlagArt } from '../domain/zuschlaege';
 import type { Baustelle } from '../domain/types';
 import { bsName } from '../domain/sel';
@@ -60,7 +61,7 @@ export function BaustelleWahl({ liste, wert, setWert }: { liste: Baustelle[]; we
   if (liste.length < 2) return null;
   const i = Math.max(0, liste.findIndex((b) => b.id === wert));
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="spalte">
       <button type="button" className="karte" aria-expanded={offen} aria-controls={id} onClick={() => setOffen(!offen)}
         style={{ minHeight: 56, padding: '6px 14px', borderColor: 'var(--feld)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left', cursor: 'pointer' }}>
         <span style={{ display: 'flex', flexDirection: 'column' }}>
@@ -101,6 +102,23 @@ export function Erledigt({ titel, children }: { titel: string; children?: ReactN
       {children}
     </div>
   );
+}
+
+/** Listenzeile als Link: Titel, Unterzeile, Pfeil (Handy) */
+export function LinkZeile({ to, titel, unter, hoehe = 60, warn }: { to: string; titel: ReactNode; unter?: ReactNode; hoehe?: number; warn?: boolean }) {
+  return (
+    <li>
+      <Link to={to} className="zeile" style={{ minHeight: hoehe }}>
+        <span className="wachs"><span className="name" style={warn ? { color: 'var(--orange-text)' } : undefined}>{titel}</span><span className="klein">{unter}</span></span>
+        <Weiter />
+      </Link>
+    </li>
+  );
+}
+
+/** Hinweis-Kasten (Handy). titel steht fett vorne. */
+export function Hinweis({ farbe = 'blau', titel, children, role, style }: { farbe?: 'blau' | 'gruen' | 'orange' | 'rot'; titel?: ReactNode; children?: ReactNode; role?: string; style?: CSSProperties }) {
+  return <div className={`hinweis ${farbe}`} role={role} style={style}>{titel !== undefined && <><strong>{titel}</strong>{' '}</>}{children}</div>;
 }
 
 /** Uhrzeit-Feld mit Beschriftung (Stempeln vergessen, Zeiten erfassen, Korrektur) */

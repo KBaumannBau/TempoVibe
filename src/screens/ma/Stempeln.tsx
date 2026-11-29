@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
 import { IOrt, IPause, IPlay, IRaucher, IStop } from '../../components/Icons';
-import { Auswahl, Knopf, ZeitFeld } from '../../components/Teile';
+import { Auswahl, Hinweis, Knopf, ZeitFeld } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { baustelle, bsLang, bsName, einteilungAm, hatOrtung, person, rechnung, tagVon, voll } from '../../domain/sel';
 import type { StempelArt } from '../../domain/types';
@@ -54,7 +54,7 @@ export function Heute() {
 
   // Statuszeile nur, wenn etwas noch nicht gesendet ist (kein Netz)
   const status = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="spalte g8">
       {!online && <span style={{ display: 'flex', alignItems: 'center', gap: 8 }} className="unter">
         <span className="punkt" style={{ background: 'var(--orange)' }} aria-hidden="true" />
         {tx("Kein Netz · wird nachgesendet")}
@@ -77,21 +77,21 @@ export function Heute() {
       {endeFehlt.map((t) => {
         const gemeldet = d.vergessen.some((v) => v.personId === ich.id && v.datum === t && v.art === 'ende' && v.status === 'offen');
         return gemeldet
-          ? <div key={t} className="hinweis blau"><strong>{tx("{0}: Arbeitsende fehlt.", tagLang(t))}</strong> {' '}{tx("Deine Meldung liegt beim Polier.")}</div>
-          : <Link key={t} to="/ma/vergessen" className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}>
+          ? <Hinweis key={t} titel={tx("{0}: Arbeitsende fehlt.", tagLang(t))}>{tx("Deine Meldung liegt beim Polier.")}</Hinweis>
+          : <Link key={t} to="/ma/vergessen" className="hinweis orange block-link">
             <strong>{tx("{0}: Arbeitsende fehlt.", tagLang(t))}</strong> {' '}{tx("Jetzt als vergessen melden ›")}</Link>;
       })}
       {neu.length > 0 && (
-        <Link to="/ma/mitteilungen" className="hinweis blau" style={{ textDecoration: 'none', display: 'block' }}>
+        <Link to="/ma/mitteilungen" className="hinweis blau block-link">
           <strong>{neu.length === 1 ? neu[0].titel : tx("{0} neue Mitteilungen", neu.length)}</strong>{neu.length === 1 ? `: ${neu[0].text}` : ''}
         </Link>
       )}
       {offeneKorrektur && (
-        <Link to={`/ma/korrektur/${offeneKorrektur.id}`} className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}>
+        <Link to={`/ma/korrektur/${offeneKorrektur.id}`} className="hinweis orange block-link">
           <strong>{tx("Dein Polier hat einen Tag korrigiert.")}</strong> {' '}{tx("Bitte ansehen und bestätigen oder widersprechen.")}</Link>
       )}
       {gesternOffen && (
-        <Link to={`/ma/tag/${gestern}`} className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}>
+        <Link to={`/ma/tag/${gestern}`} className="hinweis orange block-link">
           <strong>{tx("{0} ist noch nicht gesendet.", tagLang(gestern))}</strong> {' '}{tx("Jetzt prüfen und senden.")}</Link>
       )}
     </>
@@ -137,7 +137,7 @@ export function Heute() {
     const pauseFehltNoch = !pause && pauseNoetig > 0 && r.pauseGesetzlichMin < pauseNoetig;
     return (
       <Seite titel={raucher ? tx("Raucherpause") : pause ? tx("Pause") : tx("Arbeitszeit läuft")} menue="stempeln">
-        {!online && <div className="hinweis orange"><strong>{tx("Kein Netz.")}</strong> {' '}{tx("Deine Zeiten sind auf dem Handy gespeichert und werden nachgesendet.")}</div>}
+        {!online && <Hinweis farbe="orange" titel={tx("Kein Netz.")}>{tx("Deine Zeiten sind auf dem Handy gespeichert und werden nachgesendet.")}</Hinweis>}
         {hinweise}
         <section aria-label={pause ? tx("Pause") : tx("Arbeitszeit")} className="karte pad mitte" style={{ padding: '20px 16px' }}>
           <span className="fett" style={{ fontSize: 15, color: pause ? 'var(--orange-text)' : 'var(--gruen)' }}>
@@ -148,7 +148,7 @@ export function Heute() {
         </section>
         {raucher && <p className="text">{tx("Die Raucherpause ist keine Arbeitszeit. Unter 15 Minuten zählt sie nicht als gesetzliche Pause.")}</p>}
         {pauseFehltNoch && (
-          <div className="hinweis orange"><strong>{tx("Denk an deine Pause.")}</strong> {' '}{tx("Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.")}</div>
+          <Hinweis farbe="orange" titel={tx("Denk an deine Pause.")}>{tx("Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.")}</Hinweis>
         )}
         <section aria-label={tx("Baustelle")} className="karte pad">
           <span className="titel fett" style={{ fontSize: 17 }}>{bsName(aktuell)}</span>
@@ -186,7 +186,7 @@ export function Heute() {
         <span className="unter">{tx("{0} gearbeitet · Soll {1}", stunden(r.arbeitMin / 60), stunden(sollFuer(ich, d.heute)))}</span>
       </section>
       {gesendet ? (
-        <div className="hinweis gruen"><strong>{tx("Gesendet.")}</strong> {' '}{tx("Dein Tag liegt beim Polier.")}</div>
+        <Hinweis farbe="gruen" titel={tx("Gesendet.")}>{tx("Dein Tag liegt beim Polier.")}</Hinweis>
       ) : (
         <p className="text">{tx("Prüfe deinen Tag und sende ihn an den Polier. Danach kannst du ihn nicht mehr ändern.")}</p>
       )}
@@ -298,7 +298,7 @@ export function Vergessen() {
     return (
       <Seite titel={tx("Gemeldet")} menue="stempeln">
         <Fueller />
-        <div className="hinweis gruen"><strong>{tx("Gemeldet.")}</strong> {' '}{tx("Dein Polier bekommt einen fertigen Vorschlag und übernimmt ihn oder lehnt ihn ab.")}</div>
+        <Hinweis farbe="gruen" titel={tx("Gemeldet.")}>{tx("Dein Polier bekommt einen fertigen Vorschlag und übernimmt ihn oder lehnt ihn ab.")}</Hinweis>
         <Fueller />
         <Link to="/ma/heute" className="knopf blau">{tx("Zurück zum Stempeln")}</Link>
       </Seite>

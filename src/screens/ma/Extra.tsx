@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck, mehrVon, startVon } from '../../components/Rahmen';
-import { Auswahl, Erledigt, Knopf } from '../../components/Teile';
+import { Auswahl, Erledigt, Hinweis, Knopf } from '../../components/Teile';
 import { FreiArt } from './Rest';
 import { useDaten, useIch } from '../../domain/store';
 import { appRolle, bsName, einteilungAm, kontoStand, person, urlaubRest, voll } from '../../domain/sel';
@@ -81,7 +81,7 @@ export function BetriebsurlaubWahl() {
         <span className="unter">{tx("Noch frei {0}: {1} Tage · Konto heute {2}", jahr, rest, stunden(konto))}</span>
       </section>
       {fehlt === 0
-        ? <div className="hinweis gruen"><strong>{tx("Dein Urlaub reicht.")}</strong> {' '}{tx("Die Tage werden automatisch eingetragen. Danach frei:")}{' '}{restNach} {' '}{tx("Tage.")}</div>
+        ? <Hinweis farbe="gruen" titel={tx("Dein Urlaub reicht.")}>{tx("Die Tage werden automatisch eingetragen. Danach frei:")}{' '}{restNach} {' '}{tx("Tage.")}</Hinweis>
         : (
           <section className="karte pad">
             <span className="fett">{tx("Dein Urlaub reicht nicht:")}{' '}{fehlt} {fehlt === 1 ? tx("Tag fehlt") : tx("Tage fehlen")}</span>
@@ -152,7 +152,7 @@ export function Arbeitsbefreiung() {
             <div className="feld"><label htmlFor="abv">{tx("Von")}</label><input id="abv" className="eingabe" type="date" value={von} onChange={(e) => setVon(e.target.value)} /></div>
             <div className="feld"><label htmlFor="abb">{tx("Bis")}</label><input id="abb" className="eingabe" type="date" value={bis} onChange={(e) => setBis(e.target.value)} /></div>
           </div>
-          {fehler ? <div className="hinweis orange">{fehler}</div> : <span className="unter">{n > 1 ? tx("{0} Arbeitstage im Zeitraum", n) : tx("1 Arbeitstag im Zeitraum")}</span>}
+          {fehler ? <Hinweis farbe="orange">{fehler}</Hinweis> : <span className="unter">{n > 1 ? tx("{0} Arbeitstage im Zeitraum", n) : tx("1 Arbeitstag im Zeitraum")}</span>}
           <section className="karte pad">
             <span className="fett">{tx("Nachweis nötig: {0}", x.p)}</span>
             <span className="text">{tx("Du kannst den Antrag auch ohne Nachweis senden. Nach dem Anlass erinnert dich die App. Frist: 14 Tage nach dem Anlass, danach noch 7 Tage Nachfrist.")}</span>
@@ -206,7 +206,7 @@ export function NachweisNachreichen() {
             </section>
           )}
         </>
-      ) : <div className="hinweis gruen"><strong>{antrag.nachweis === 'gesehen' ? tx("Nachweis geprüft.") : tx("Nachweis wird geprüft.")}</strong> {antrag.nachweis === 'gesehen' ? tx("Die Arbeitsbefreiung ist endgültig genehmigt.") : tx("Endgültig genehmigt, sobald das Büro den Nachweis geprüft hat.")}</div>}
+      ) : <Hinweis farbe="gruen" titel={antrag.nachweis === 'gesehen' ? tx("Nachweis geprüft.") : tx("Nachweis wird geprüft.")}>{antrag.nachweis === 'gesehen' ? tx("Die Arbeitsbefreiung ist endgültig genehmigt.") : tx("Endgültig genehmigt, sobald das Büro den Nachweis geprüft hat.")}</Hinweis>}
       <Fueller />
       <p className="klein">{tx("An offene Nachweise erinnert die App, bis sie hochgeladen sind.")}</p>
     </Seite>
@@ -275,7 +275,7 @@ export function AusweisSichtung() {
           <span className="fett">{tx("2. Ausweisdaten von {0}", voll(p))}</span>
           <Auswahl label={tx("Art des Ausweises")} spalten={1} klein optionen={[tx("Personalausweis"), tx("Reisepass"), tx("Aufenthaltstitel")].map((x) => ({ wert: x, text: x }))} wert={art} setWert={setArt} />
           <div className="feld"><label htmlFor="ab">{tx("Gültig bis")}</label><input id="ab" className="eingabe" type="date" value={bis} onChange={(e) => setBis(e.target.value)} /></div>
-          {abgelaufen && <div className="hinweis rot">{tx("Dieser Ausweis ist abgelaufen. Bitte die Verwaltung anrufen.")}</div>}
+          {abgelaufen && <Hinweis farbe="rot">{tx("Dieser Ausweis ist abgelaufen. Bitte die Verwaltung anrufen.")}</Hinweis>}
           <div className="feld"><label htmlFor="st">{tx("Staatsangehörigkeit")}</label><input id="st" className="eingabe" placeholder={tx("z. B. kroatisch")} value={staat} onChange={(e) => setStaat(e.target.value)} /><span className="klein">{tx("Nur damit die Verwaltung weiß, welche Unterlagen nötig sind.")}</span></div>
           <label className="check" style={{ fontSize: 16 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> {' '}{tx("Ich habe den Ausweis im Original gesehen. Das Foto passt zur Person.")}</label>
           <Knopf gesperrt={!ok || !bis || !staat.trim() || abgelaufen} onClick={() => { a.ausweisEintragen(p.id, art, bis, staat.trim()); setFertig(tx("Ausweis von {0} gesehen am {1} von {2}. Die Ausweisdaten sieht ab jetzt nur noch die Verwaltung.", voll(p), tmj(d.heute), voll(ich))); }}>{tx("Ausweis gesehen – speichern")}</Knopf>

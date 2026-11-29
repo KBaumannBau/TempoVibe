@@ -248,7 +248,7 @@ function UrsprungsSoll({ b, darf, onSpeichern }: { b: Baustelle; darf: boolean; 
   const k = Object.fromEntries(ARTEN.map((x) => [x.k, zahl(w[x.k])])) as unknown as Kosten4;
   return (
     <section className="pc-karte">
-      <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><h2>Ursprungs-Soll aus der Auftragskalkulation</h2><Pill farbe={leer ? 'orange' : 'gruen'}>{leer ? 'fehlt' : 'eingetragen'}</Pill></div>
+      <div className="pk-reihe zwischen"><h2>Ursprungs-Soll aus der Auftragskalkulation</h2><Pill farbe={leer ? 'orange' : 'gruen'}>{leer ? 'fehlt' : 'eingetragen'}</Pill></div>
       <div className="pc-formular">
         {ARTEN.map((x) => <label key={x.k} className="pc-feld"><span>{x.t} (€)</span><input inputMode="decimal" disabled={!darf} value={w[x.k]} aria-invalid={Number.isNaN(zahl(w[x.k]))} onChange={(e) => setW({ ...w, [x.k]: e.target.value })} /></label>)}
         <div className="kpi" style={{ border: 0, padding: 0 }}><span className="bez">Summe Ursprungs-Soll</span><span className="wert">{ok ? euro(summe(k)) : '–'}</span></div>
@@ -270,7 +270,7 @@ function Nachtraege({ b, darf, zeige }: { b: Baustelle; darf: boolean; zeige: (t
   const fehler = !f.bez.trim() ? 'Bitte Bezeichnung eintragen.' : ARTEN.some((x) => Number.isNaN(z(f[x.k]))) ? 'Beträge bitte als Zahl.' : '';
   return (
     <section className="pc-karte">
-      <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><h2>Nachträge</h2>{darf && !neu && <Pk farbe="blau" onClick={() => setNeu(true)}>+ Nachtrag anlegen</Pk>}</div>
+      <div className="pk-reihe zwischen"><h2>Nachträge</h2>{darf && !neu && <Pk farbe="blau" onClick={() => setNeu(true)}>+ Nachtrag anlegen</Pk>}</div>
       <span className="klein">Zusätzliche und geänderte Leistungen, auch Minderungen. Nur „beauftragt“ zählt zum Soll. {darf ? 'Nachträge legen Bauleitung und Abrechnung an.' : 'In dieser Ansicht nur lesen.'}</span>
       {neu && (
         <div className="pc-karte" style={{ background: 'var(--grund)' }}>

@@ -207,8 +207,8 @@ export function PcAuswertungNu() {
         <div className="pk-reihe"><Pk farbe="blau" gesperrt={(schlecht.length > 0 && !gelesen) || !rStd} titel={schlecht.length && !gelesen ? 'Bitte zuerst den Hinweis bestätigen' : undefined} onClick={() => setGeprueft(true)}>Als geprüft markieren</Pk>{schlecht.length > 0 && !gelesen && <span className="klein">Bitte zuerst den Hinweis bestätigen (Haken setzen).</span>}</div>
       </section>
       <div className="pc-zwei">
-        <section className="pc-karte"><h2>Stunden je Baustelle</h2>{jeBs.map((b) => <div key={b.k} className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>{b.k}</span><strong>{h1(b.h)}</strong></div>)}{!jeBs.length && <span className="klein">–</span>}</section>
-        <section className="pc-karte"><h2>Stunden je Person</h2>{jeP.map((p) => <div key={p.n} className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>{p.n} <span className="klein">· {p.tage} Tage</span></span><strong>{h1(p.h)}{saetze && ` · ${euro(p.amt)}`}</strong></div>)}{!jeP.length && <span className="klein">–</span>}</section>
+        <section className="pc-karte"><h2>Stunden je Baustelle</h2>{jeBs.map((b) => <div key={b.k} className="pk-reihe zwischen"><span>{b.k}</span><strong>{h1(b.h)}</strong></div>)}{!jeBs.length && <span className="klein">–</span>}</section>
+        <section className="pc-karte"><h2>Stunden je Person</h2>{jeP.map((p) => <div key={p.n} className="pk-reihe zwischen"><span>{p.n} <span className="klein">· {p.tage} Tage</span></span><strong>{h1(p.h)}{saetze && ` · ${euro(p.amt)}`}</strong></div>)}{!jeP.length && <span className="klein">–</span>}</section>
       </div>
       <section className="pc-karte">
         <h2>Einzelnachweis</h2>

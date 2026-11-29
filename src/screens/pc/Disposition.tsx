@@ -461,7 +461,7 @@ export function PcDisposition() {
 
   const pool = !darf ? null : ohne === 'r' ? (
     <section className="pc-karte dispo-pool" aria-label="Wer und was ist frei?">
-      <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+      <div className="pk-reihe zwischen">
         <h2>{e.tab === 'g' ? 'Welche Geräte sind frei?' : e.tab === 'nu' ? 'Welche Nachunternehmer sind frei?' : 'Wer ist frei?'} <span className="klein">· {wtKurz(stich)} {tm(stich)}</span></h2>
         {tagWahl}
       </div>
@@ -517,7 +517,7 @@ export function PcDisposition() {
       ))}
 
       <section className="pc-karte dispo-steuerung" aria-label="Ansicht">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
+        <div className="pk-reihe zwischen">
           <Reiter label="Was einteilen" wert={e.tab} setWert={(tab) => setz({ tab, gruppe: '' })} optionen={[
             { wert: 'p', text: <>Personal <span className="klein">{zaehl('p')}</span></> },
             { wert: 'nu', text: <>Nachunternehmer <span className="klein">{zaehl('nu')}</span></> },

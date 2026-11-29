@@ -83,7 +83,7 @@ export function PcGl() {
                 <td className="r">{x.tage}</td>
                 <td className="r">{x.art === 'urlaub' ? `${urlaubRest(d, p.id).rest} Tage` : h1(kontoStand(d, p.id) - (x.stunden ?? 0))}</td>
                 <td>{x.status === 'bauleitung_ok' ? (ablehnen === x.id
-                  ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><label className="pc-feld"><span>Grund der Ablehnung (Pflicht)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label><span className="klein">Der Grund geht an den Mitarbeiter und an die Oberbauleitung.</span><div className="pk-reihe"><Pk klein onClick={() => setAblehnen(undefined)}>Abbrechen</Pk><Pk klein farbe="rot" gesperrt={grund.trim().length < 3} onClick={() => { a.glAntragEntscheiden(x.id, false, grund.trim()); setAblehnen(undefined); setGrund(''); zeige('Abgelehnt. Mitarbeiter und Oberbauleitung sind informiert.', 'orange'); }}>Ablehnung senden</Pk></div></div>
+                  ? <div className="spalte"><label className="pc-feld"><span>Grund der Ablehnung (Pflicht)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label><span className="klein">Der Grund geht an den Mitarbeiter und an die Oberbauleitung.</span><div className="pk-reihe"><Pk klein onClick={() => setAblehnen(undefined)}>Abbrechen</Pk><Pk klein farbe="rot" gesperrt={grund.trim().length < 3} onClick={() => { a.glAntragEntscheiden(x.id, false, grund.trim()); setAblehnen(undefined); setGrund(''); zeige('Abgelehnt. Mitarbeiter und Oberbauleitung sind informiert.', 'orange'); }}>Ablehnung senden</Pk></div></div>
                   : <div className="pk-reihe"><Pk klein farbe="rot" onClick={() => setAblehnen(x.id)}>Ablehnen</Pk><Pk klein farbe="gruen" onClick={() => { a.glAntragEntscheiden(x.id, true); zeige(`${voll(p)}: genehmigt. Geht an die Verwaltung.`); }}>Genehmigen</Pk></div>)
                   : <><Pill farbe={x.status === 'genehmigt' ? 'gruen' : 'rot'}>{x.status === 'genehmigt' ? '✓ genehmigt' : 'abgelehnt'}</Pill>{x.ablehnGrund && <><br /><span className="klein">Grund: {x.ablehnGrund}</span></>}</>}</td>
               </tr>
@@ -96,7 +96,7 @@ export function PcGl() {
       </section>
       <div className="pc-raster">{kacheln.map((k) => <Link key={k.bez} to={k.to} className="kpi"><span className="bez">{k.bez}</span><span className="wert">{k.wert}</span><span className="klein">{k.sub}</span></Link>)}</div>
       <section className="pc-karte">
-        <div className="pk-reihe" style={{ justifyContent: 'space-between' }}><h2>Baustellen: Soll-Ist und Tendenz</h2><div className="pk-reihe"><Link className="link" to="/pc/projektkosten">Kosten je Baustelle ›</Link><Link className="link" to="/pc/auswertung/baustelle">Auswertung je Baustelle ›</Link></div></div>
+        <div className="pk-reihe zwischen"><h2>Baustellen: Soll-Ist und Tendenz</h2><div className="pk-reihe"><Link className="link" to="/pc/projektkosten">Kosten je Baustelle ›</Link><Link className="link" to="/pc/auswertung/baustelle">Auswertung je Baustelle ›</Link></div></div>
         <span className="klein">Lohnstunden seit Baubeginn, ohne Angestellte (umgelegt). Disponiert = laut Einteilung der nächsten 10 Tage geplant. Die Ampel richtet sich nur nach dem Ist.</span>
         <BaustellenTabelle d={d} liste={d.baustellen.filter((b) => !b.archiviert)} />
       </section>
@@ -178,7 +178,7 @@ export function PcAdmin() {
           <span className="klein">{p.email ?? 'keine E-Mail-Adresse'}</span>
           <label className="pc-feld"><span>Rolle firmenweit</span><select value={p.rolle} onChange={(e) => { a.benutzerRolle(p.id, e.target.value as Rolle); zeige('Rolle geändert.'); }}>{ROLLEN_WAHL.map((r) => <option key={r} value={r}>{rText(r)}</option>)}</select></label>
           <strong>Rollen je Baustelle</strong>
-          {jeBs.length ? jeBs.map((x, i) => <div key={i} className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>{x.r} · {bsName(x.b)}</span><span className="klein">aus der Baustellenliste</span></div>) : <span className="klein">Keine Rolle je Baustelle.</span>}
+          {jeBs.length ? jeBs.map((x, i) => <div key={i} className="pk-reihe zwischen"><span>{x.r} · {bsName(x.b)}</span><span className="klein">aus der Baustellenliste</span></div>) : <span className="klein">Keine Rolle je Baustelle.</span>}
           <span className="klein">Polier, Vorarbeiter und Bauleiter einer Baustelle trägst du unter „Baustellen“ ein.</span>
           <div className="pk-reihe">
             <Pk onClick={() => { a.zugangSetzen(p.id, 'eingeladen', 'Einladung erneut gesendet'); zeige('Einladung erneut gesendet.'); }}>Einladung erneut senden</Pk>
@@ -245,7 +245,7 @@ function TagZeile({ d, t, kind }: { d: Daten; t: Tag; kind: 'polier' | 'bauleitu
           {modus === 'korr' && <div className="pk-reihe">
             <label className="pc-feld"><span>Beginn</span><input type="time" value={beginn} onChange={(e) => setBeginn(e.target.value)} /></label>
             <label className="pc-feld"><span>Ende</span><input type="time" value={ende} onChange={(e) => setEnde(e.target.value)} /></label>
-            <label className="pc-feld" style={{ flexGrow: 1 }}><span>Begründung (Pflicht, sieht der Mitarbeiter)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label>
+            <label className="pc-feld grow"><span>Begründung (Pflicht, sieht der Mitarbeiter)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label>
             <Pk klein onClick={() => setModus('')}>Abbrechen</Pk>
             <Pk klein farbe="blau" gesperrt={grund.trim().length < 3} onClick={() => {
               if (r.beginn && beginn && beginn !== uhr(r.beginn.zeit)) a.zeitKorrigieren(t.id, r.beginn.id, beginn, grund.trim());
@@ -254,8 +254,8 @@ function TagZeile({ d, t, kind }: { d: Daten; t: Tag; kind: 'polier' | 'bauleitu
             }}>Korrektur speichern</Pk>
             <span className="klein">Jede Korrektur wird mit altem Wert, neuem Wert und Begründung gespeichert. {p.vorname} wird informiert und kann widersprechen. Freigeben kannst du nach seiner Antwort. Stempelungen: {r.gueltig.map((s) => `${artName(s.art)} ${uhr(s.zeit)}`).join(', ')}</span>
           </div>}
-          {modus === 'pause' && <div className="pk-reihe"><span className="text">Über 6 Stunden ohne ausreichende Pause ist nicht erlaubt (Arbeitszeitgesetz). Der Fall wird dem Bauleiter gemeldet.</span><label className="pc-feld" style={{ flexGrow: 1 }}><span>Warum ohne Pause freigeben? (Pflicht, sieht der Bauleiter)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label><Pk klein onClick={() => setModus('')}>Abbrechen</Pk><Pk klein farbe="blau" gesperrt={grund.trim().length < 3} onClick={() => { a.polierFreigeben([t.id], grund.trim()); setModus(''); }}>Ohne Pause freigeben</Pk></div>}
-          {modus === 'zurueck' && <div className="pk-reihe"><label className="pc-feld" style={{ flexGrow: 1 }}><span>Grund für {voll(person(d, t.polierFreigabeVon!))} (Pflicht)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label><Pk klein onClick={() => setModus('')}>Abbrechen</Pk><Pk klein farbe="rot" gesperrt={grund.trim().length < 3} onClick={() => { a.zurueckAnPolier(t.id, grund.trim()); setModus(''); }}>Zurückgeben</Pk><span className="klein">Der Polier hat 2 Werktage Zeit, danach entscheidest du selbst.</span></div>}
+          {modus === 'pause' && <div className="pk-reihe"><span className="text">Über 6 Stunden ohne ausreichende Pause ist nicht erlaubt (Arbeitszeitgesetz). Der Fall wird dem Bauleiter gemeldet.</span><label className="pc-feld grow"><span>Warum ohne Pause freigeben? (Pflicht, sieht der Bauleiter)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label><Pk klein onClick={() => setModus('')}>Abbrechen</Pk><Pk klein farbe="blau" gesperrt={grund.trim().length < 3} onClick={() => { a.polierFreigeben([t.id], grund.trim()); setModus(''); }}>Ohne Pause freigeben</Pk></div>}
+          {modus === 'zurueck' && <div className="pk-reihe"><label className="pc-feld grow"><span>Grund für {voll(person(d, t.polierFreigabeVon!))} (Pflicht)</span><input value={grund} onChange={(e) => setGrund(e.target.value)} /></label><Pk klein onClick={() => setModus('')}>Abbrechen</Pk><Pk klein farbe="rot" gesperrt={grund.trim().length < 3} onClick={() => { a.zurueckAnPolier(t.id, grund.trim()); setModus(''); }}>Zurückgeben</Pk><span className="klein">Der Polier hat 2 Werktage Zeit, danach entscheidest du selbst.</span></div>}
         </td></tr>
       )}
     </>

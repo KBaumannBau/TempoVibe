@@ -357,3 +357,10 @@ table.tabelle .r, table.tabelle th.r { text-align: right; font-variant-numeric: 
   .druck-brief { position: absolute; left: 0; top: 0; border: 0 !important; box-shadow: none !important; }
   .druck-brief .nicht-drucken { display: none; }
 }
+
+/* Kurzklassen statt wiederholter Inline-Styles (am Ende, damit sie wie der frühere Inline-Style gewinnen) */
+.zwischen { justify-content: space-between; }
+.spalte { display: flex; flex-direction: column; gap: 6px; }
+.spalte.g8 { gap: 8px; }
+.block-link { text-decoration: none; display: block; }
+.grow { flex-grow: 1; }
