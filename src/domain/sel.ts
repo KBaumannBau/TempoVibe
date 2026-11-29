@@ -2,7 +2,6 @@
 
 import type { Antrag, Baustelle, Daten, Person, Rolle, Tag } from './types';
 import { plusTage, rechneTag, sollFuer, werktag } from './zeit';
-import { geltendeStunden } from './zuschlaege';
 import { tx } from '../i18n';
 
 export const person = (d: Daten, id: string): Person => d.personen.find((p) => p.id === id)!;
@@ -13,7 +12,6 @@ export const baustelle = (d: Daten, id?: string): Baustelle | undefined => d.bau
 export const bsName = (b?: Baustelle) => (b ? `${b.kst} ${b.strasse}` : tx("ohne Baustelle"));
 export const bsLang = (b?: Baustelle) => (b ? `${b.kst} - ${b.strasse}, ${b.plzOrt}` : tx("ohne Baustelle"));
 
-export const istPolier = (p: Person) => p.rolle === 'polier';
 /** Vorarbeiter, der auf mindestens einer aktiven Baustelle als Polier eingetragen ist (z. B. Kleinauftrag) */
 export const vorarbeiterAlsPolier = (d: Daten, p: Person) => p.rolle === 'vorarbeiter' && d.baustellen.some((b) => b.polierId === p.id && !b.archiviert);
 /**
@@ -21,7 +19,6 @@ export const vorarbeiterAlsPolier = (d: Daten, p: Person) => p.rolle === 'vorarb
  * Für Lohn und Zuschläge gilt weiter die echte Rolle (p.rolle).
  */
 export const appRolle = (d: Daten, p: Person): Rolle => (vorarbeiterAlsPolier(d, p) ? 'polier' : p.rolle);
-export const istBauleitung = (p: Person) => p.rolle === 'bauleitung';
 /** Erschwerniszuschläge gibt es nur für gewerbliche Arbeitnehmer, nicht für Poliere */
 export const hatZuschlaege = (p: Person) => p.gruppe === 'gewerblich' && p.rolle !== 'polier';
 export const hatOrtung = (p: Person) => p.gruppe !== 'angestellt';
@@ -165,7 +162,6 @@ export function nachtragSumme(n: { lohn: number; material: number; geraete: numb
   return n.lohn + n.material + n.geraete + n.nu;
 }
 
-export const zuschlagStunden = (t: Tag) => t.zuschlaege.reduce((s, z) => s + geltendeStunden(z), 0);
 
 /** Wer ist an einem Tag abwesend (Urlaub genehmigt / krank)? Gibt nur „abwesend bis“ heraus, nie den Grund */
 export function abwesendBis(d: Daten, personId: string, datum: string): string | undefined {

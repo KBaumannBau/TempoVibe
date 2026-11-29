@@ -416,10 +416,6 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
       if (i >= 2) l.push({ geraetId: 'gx5', datum: d, baustelleId: 'b25075' });
       return l;
     }),
-    rollenJeBaustelle: [
-      { personId: 'buerger', baustelleId: 'b25050', rolle: 'bauleitung' }, { personId: 'buerger', baustelleId: 'b25062', rolle: 'bauleitung' }, { personId: 'buerger', baustelleId: 'b25075', rolle: 'bauleitung' },
-      { personId: 'keller', baustelleId: 'b25050', rolle: 'polier' }, { personId: 'keller', baustelleId: 'b25062', rolle: 'polier' }, { personId: 'rieger', baustelleId: 'b25075', rolle: 'polier' },
-    ],
     mittellohn: { [monatPlus(monat, -3)]: 62.8, [monatPlus(monat, -2)]: 63.1, [vormonat]: 63.5, [monat]: 63.5 },
     vertretung: { aktiv: false },
     techLog: [

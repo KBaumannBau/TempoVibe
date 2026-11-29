@@ -125,11 +125,6 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
         tagHolen(d, ich()!.id, datum).zuschlaege = zuschlaege;
       });
     },
-    fahrtSetzen(datum: string, f: { wegezeitMin: number; verpflegung: boolean; uebernachtung: boolean }) {
-      aendern((d) => {
-        Object.assign(tagHolen(d, ich()!.id, datum), f);
-      });
-    },
     tagSenden(datum: string) {
       aendern((d) => {
         const t = tagHolen(d, ich()!.id, datum);
@@ -750,14 +745,6 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
           neuS.ersetztDurch = zurueck.id;
         }
         log(d, `Widerspruch entschieden: ${e === 'bleibt' ? 'Korrektur bleibt' : 'ursprüngliche Zeit gilt'} (${voll(person(d, t.personId))})`);
-      });
-    },
-    rolleJeBaustelle(personId: string, baustelleId: string, rolle: 'bauleitung' | 'polier' | 'vorarbeiter', an: boolean) {
-      aendern((d) => {
-        d.rollenJeBaustelle = d.rollenJeBaustelle.filter((r) => !(r.personId === personId && r.baustelleId === baustelleId && r.rolle === rolle));
-        if (an) d.rollenJeBaustelle.push({ personId, baustelleId, rolle });
-        const b = d.baustellen.find((x) => x.id === baustelleId)!;
-        d.techLog.push({ zeit: isoMitZone(new Date()), wer: wer(), was: `Rolle ${rolle} auf ${b.kst} ${an ? 'vergeben an' : 'entfernt bei'} ${voll(person(d, personId))}` });
       });
     },
     benutzerRolle(personId: string, rolle: Person['rolle']) {

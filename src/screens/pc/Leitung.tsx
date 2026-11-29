@@ -140,14 +140,13 @@ export function PcAdmin() {
   const [filter, setFilter] = useState<'' | Rolle>('');
   const [sel, setSel] = useState('keller');
   const [neu, setNeu] = useState({ name: '', mail: '', rolle: 'facharbeiter' as Rolle });
-  const [rb, setRb] = useState({ b: '', r: 'polier' as 'bauleitung' | 'polier' | 'vorarbeiter' });
   const [toast, zeige] = useToast();
   const leute = d.personen.filter((p) => p.rolle !== 'nu' && (!filter || p.rolle === filter)).sort((x, y) => nameKomma(x).localeCompare(nameKomma(y)));
   const p = d.personen.find((x) => x.id === sel)!;
-  const jeBs: { r: string; b: Daten['baustellen'][number]; fest: boolean; roh?: 'bauleitung' | 'polier' | 'vorarbeiter' }[] = [
-    ...d.baustellen.filter((b) => b.bauleitungId === p.id).map((b) => ({ r: 'Bauleitung', b, fest: true })),
-    ...d.baustellen.filter((b) => b.polierId === p.id).map((b) => ({ r: 'Polier', b, fest: true })),
-    ...d.rollenJeBaustelle.filter((x) => x.personId === p.id).map((x) => ({ r: x.rolle === 'vorarbeiter' ? 'Vorarbeiter mit Polierrolle' : x.rolle === 'polier' ? 'Polier' : 'Bauleitung', b: baustelle(d, x.baustelleId)!, fest: false, roh: x.rolle })),
+  // Rollen je Baustelle kommen nur aus der Baustellenliste (Bauleiter, Polier bzw. verantwortlicher Vorarbeiter)
+  const jeBs = [
+    ...d.baustellen.filter((b) => b.bauleitungId === p.id).map((b) => ({ r: 'Bauleitung', b })),
+    ...d.baustellen.filter((b) => b.polierId === p.id).map((b) => ({ r: p.rolle === 'vorarbeiter' ? 'Vorarbeiter mit Polierrolle' : 'Polier', b })),
   ];
   return (
     <PcSeite titel="Benutzer und Rollen" pfad="Administrator › Benutzer, Rollen und Zugänge">
@@ -179,12 +178,8 @@ export function PcAdmin() {
           <span className="klein">{p.email ?? 'keine E-Mail-Adresse'}</span>
           <label className="pc-feld"><span>Rolle firmenweit</span><select value={p.rolle} onChange={(e) => { a.benutzerRolle(p.id, e.target.value as Rolle); zeige('Rolle geändert.'); }}>{ROLLEN_WAHL.map((r) => <option key={r} value={r}>{rText(r)}</option>)}</select></label>
           <strong>Rollen je Baustelle</strong>
-          {jeBs.length ? jeBs.map((x, i) => <div key={i} className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>{x.r} · {bsName(x.b)}</span>{x.fest ? <span className="klein">aus der Baustellenliste</span> : <Pk klein onClick={() => a.rolleJeBaustelle(p.id, x.b.id, x.roh!, false)}>Entfernen</Pk>}</div>) : <span className="klein">Keine Rolle je Baustelle.</span>}
-          <div className="pk-reihe">
-            <select className="pc-in" aria-label="Baustelle" value={rb.b} onChange={(e) => setRb({ ...rb, b: e.target.value })}><option value="">Baustelle</option>{d.baustellen.filter((b) => !b.archiviert).map((b) => <option key={b.id} value={b.id}>{bsName(b)}</option>)}</select>
-            <select className="pc-in" aria-label="Rolle" value={rb.r} onChange={(e) => setRb({ ...rb, r: e.target.value as typeof rb.r })}><option value="bauleitung">Bauleitung</option><option value="polier">Polier</option></select>
-            <Pk gesperrt={!rb.b} onClick={() => { a.rolleJeBaustelle(p.id, rb.b, rb.r, true); setRb({ ...rb, b: '' }); zeige('Rolle je Baustelle hinzugefügt.'); }}>Rolle je Baustelle hinzufügen</Pk>
-          </div>
+          {jeBs.length ? jeBs.map((x, i) => <div key={i} className="pk-reihe" style={{ justifyContent: 'space-between' }}><span>{x.r} · {bsName(x.b)}</span><span className="klein">aus der Baustellenliste</span></div>) : <span className="klein">Keine Rolle je Baustelle.</span>}
+          <span className="klein">Polier, Vorarbeiter und Bauleiter einer Baustelle trägst du unter „Baustellen“ ein.</span>
           <div className="pk-reihe">
             <Pk onClick={() => { a.zugangSetzen(p.id, 'eingeladen', 'Einladung erneut gesendet'); zeige('Einladung erneut gesendet.'); }}>Einladung erneut senden</Pk>
             <Pk onClick={() => { a.techLog(`PIN / Passwort zurückgesetzt: ${voll(p)}`); zeige('PIN / Passwort zurückgesetzt.'); }}>PIN / Passwort zurücksetzen</Pk>

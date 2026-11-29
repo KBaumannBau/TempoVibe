@@ -362,8 +362,6 @@ export interface Nachricht {
 export interface GeraetPool { id: string; name: string }
 export interface GeraetEinteilung { geraetId: string; datum: string; baustelleId: string }
 
-export interface RolleJeBaustelle { personId: string; baustelleId: string; rolle: 'bauleitung' | 'polier' | 'vorarbeiter' }
-
 export interface ProtokollEintrag {
   zeit: string;
   wer: string;
@@ -399,7 +397,6 @@ export interface Daten {
   nachrichten: Nachricht[];
   geraetePool: GeraetPool[];
   geraeteEinteilung: GeraetEinteilung[];
-  rollenJeBaustelle: RolleJeBaustelle[];
   /** Mittellohn der Firma je Monat (€/h) */
   mittellohn: Record<string, number>;
   /** Vertretung des Lohnbüros durch die Buchhaltung */

@@ -15,7 +15,6 @@ export const IMenue = (p: P) => <S {...p}><path d="M4 7h16M4 12h16M4 17h16" /></
 export const IHaus = (p: P) => <S {...p}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></S>;
 export const IHaken = (p: P & { sw?: number }) => <S {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></S>;
 export const ILeute = (p: P) => <S {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.5a3.5 3.5 0 010 7M18 14.3c2 .8 3.5 2.8 3.5 5.7" /></S>;
-export const ISonne = (p: P) => <S {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></S>;
 export const IWelt = (p: P) => <S {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></S>;
 export const IFrage = (p: P) => <S {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.5M12 17v.5" /></S>;
 export const IInfo = (p: P) => <S size={p.size ?? 18} sw={2.2}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.5" /></S>;

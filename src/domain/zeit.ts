@@ -144,9 +144,6 @@ export function euro(n: number): string {
 export function euroAbw(n: number): string {
   return `${n > 0 ? '+' : ''}${euro(n)}`;
 }
-export function minText(min: number): string {
-  return tx("{0} Min.", Math.round(min));
-}
 export function dauer(min: number): string {
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);
@@ -346,9 +343,4 @@ export function tageImMonat(m: string): string[] {
 /** „28.09.2026“ */
 export function tmj(key: string): string {
   return `${tm(key)}${key.slice(0, 4)}`;
-}
-export const istWinterzeit = (key: string) => { const m = Number(key.slice(5, 7)); return m === 12 || m <= 3; };
-/** Euro mit zwei Nachkommastellen */
-export function euro2(n: number): string {
-  return `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString(tx("de-DE"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }

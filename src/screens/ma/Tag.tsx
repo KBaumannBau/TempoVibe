@@ -189,12 +189,6 @@ export function Zuschlaege() {
   );
 }
 
-/** alte Links auf den früheren Schritt „Fahrt“ führen zum Prüfen */
-export function AlteFahrt() {
-  const { datum = '' } = useParams();
-  return <Navigate to={`/ma/tag/${datum}/pruefen`} replace />;
-}
-
 /** T4: Tag gesendet – Status in der Freigabe-Kette */
 export function Gesendet() {
   const { datum = '' } = useParams();

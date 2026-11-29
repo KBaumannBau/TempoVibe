@@ -257,7 +257,7 @@ export function PcDisposition() {
   const einheit = e.tab === 'g' ? 'Gerätetage' : 'Personentage';
 
   // ---------- Bausteine ----------
-  const leitet = (p: Person, bid: string) => ['polier', 'vorarbeiter'].includes(p.rolle) || d.rollenJeBaustelle.some((r) => r.personId === p.id && r.baustelleId === bid && r.rolle === 'vorarbeiter');
+  const leitet = (p: Person) => ['polier', 'vorarbeiter'].includes(p.rolle);
   const pillKlasse = (r: Res, t: string, extra = '') => {
     const neu = r.art === 'p' && d.einteilung.some((x) => x.personId === r.id && x.datum === t && x.geaendert);
     return `dispo-pill${e.tab === 'nu' ? ' nu' : ''}${e.tab === 'g' ? ' geraet' : ''}${r.warn ? ' warn' : ''}${abw(r, t) ? ' konflikt' : ''}${neu ? ' neu' : ''}${kompakt ? ' kompakt' : ''}${extra}`;
@@ -270,7 +270,7 @@ export function PcDisposition() {
     const titel = [r.name, r.warn, abw(r, t) ? `abwesend: ${abw(r, t)}` : '', um ? `am ${wtKurz(tagNach(t))} auf ${baustelle(d, um.b)?.kst} umsetzen` : ''].filter(Boolean).join(' · ');
     return (
       <span key={r.id + (x.h ?? '')} className={pillKlasse(r, t)} title={titel} {...ziehbar({ typ: 'zelle', art: r.art, id: r.id, b, t, h: x.h }, r.name)}>
-        {r.warn ? '! ' : ''}{p && leitet(p, b) ? '★ ' : ''}{kompakt ? r.ini : r.kurz}{x.h ? ` · ${x.h.toUpperCase()}` : ''}{um ? ' ↦' : ''}
+        {r.warn ? '! ' : ''}{p && leitet(p) ? '★ ' : ''}{kompakt ? r.ini : r.kurz}{x.h ? ` · ${x.h.toUpperCase()}` : ''}{um ? ' ↦' : ''}
         {darf && <>
           {p && !kompakt && <button type="button" aria-label={`${r.name} halber Tag`} onClick={() => halbUmschalten(p.id, t, b)}>½</button>}
           <button type="button" aria-label={`${r.name} am ${tm(t)} entfernen`} onClick={() => entfernen(r.art, r.id, t, x.h)}>×</button>
