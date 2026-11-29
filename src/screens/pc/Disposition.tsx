@@ -82,6 +82,7 @@ export function PcDisposition() {
   const krankOffen = d.antraege.filter((x) => krankUnbestaetigt(x) && x.bis >= d.heute);
   const [e, setE] = useState<Einst>(() => laden(ich?.rolle === 'bauleitung'));
   const setz = (p: Partial<Einst>) => setE((x) => ({ ...x, ...p }));
+  const standard = e.ansicht === 'bt' && !e.tausch && e.zr === 'woche';
   useEffect(() => { try { localStorage.setItem(SPEICHER, JSON.stringify(e)); } catch { /* nur Komfort */ } }, [e]);
   const [anker, setAnker] = useState(d.heute);
   const [poolTag, setPoolTag] = useState(d.heute);
@@ -522,15 +523,20 @@ export function PcDisposition() {
             { wert: 'nu', text: <>Nachunternehmer <span className="klein">{zaehl('nu')}</span></> },
             { wert: 'g', text: <>Geräte <span className="klein">{zaehl('g')}</span></> },
           ]} />
-          {ohne !== 't' && <Reiter label="Zeitraum" wert={e.zr} setWert={(zr) => setz({ zr })} optionen={[
-            { wert: 'tag', text: 'Tag' }, { wert: 'woche', text: 'Woche' }, { wert: '2w', text: '2 Wochen' }, { wert: 'monat', text: 'Monat' },
-          ]} />}
+          <span className="klein">Zeilen: <strong>{dimText(zDim)}</strong> · Spalten: <strong>{dimText(sDim)}</strong>{ohne === 't' ? ` · ${wtKurz(stich)} ${tm(stich)}` : ` · ${{ tag: 'Tag', woche: 'Woche', '2w': '2 Wochen', monat: 'Monat' }[e.zr]}`}
+            {!standard && <> · <button type="button" className="link" onClick={() => setz({ ansicht: 'bt', tausch: false, zr: 'woche' })}>Standardansicht</button></>}</span>
         </div>
-        <div className="pk-reihe">
-          <Reiter label="Ansicht" wert={e.ansicht} setWert={(ansicht) => setz({ ansicht, tausch: false })} optionen={(['bt', 'rt', 'br'] as Ansicht[]).map((w) => ({ wert: w, text: ansichtText[w] }))} />
-          <Pk klein titel="Zeilen und Spalten tauschen" onClick={() => setz({ tausch: !e.tausch })}>⇄ Achsen tauschen</Pk>
-          <span className="klein">Zeilen: <strong>{dimText(zDim)}</strong> · Spalten: <strong>{dimText(sDim)}</strong>{ohne === 't' ? ` · ${wtKurz(stich)} ${tm(stich)}` : ''}</span>
-        </div>
+        {/* Standard: Baustellen × Woche. Weitere Ansichten nur bei Bedarf */}
+        <details className="dispo-ansicht" open={!standard}>
+          <summary className="klein" style={{ cursor: 'pointer' }}>Ansicht anpassen</summary>
+          <div className="pk-reihe" style={{ marginTop: 8 }}>
+            {ohne !== 't' && <Reiter label="Zeitraum" wert={e.zr} setWert={(zr) => setz({ zr })} optionen={[
+              { wert: 'tag', text: 'Tag' }, { wert: 'woche', text: 'Woche' }, { wert: '2w', text: '2 Wochen' }, { wert: 'monat', text: 'Monat' },
+            ]} />}
+            <Reiter label="Ansicht" wert={e.ansicht} setWert={(ansicht) => setz({ ansicht, tausch: false })} optionen={(['bt', 'rt', 'br'] as Ansicht[]).map((w) => ({ wert: w, text: ansichtText[w] }))} />
+            <Pk klein titel="Zeilen und Spalten tauschen" onClick={() => setz({ tausch: !e.tausch })}>⇄ Achsen tauschen</Pk>
+          </div>
+        </details>
         <div className="pk-reihe dispo-filter">
           {hatEigene && <label className="klein"><input type="checkbox" checked={e.nurMeine} onChange={(ev) => setz({ nurMeine: ev.target.checked })} /> nur meine Baustellen</label>}
           <select className="pc-in" aria-label="Polier" value={e.polier} onChange={(ev) => setz({ polier: ev.target.value })}>

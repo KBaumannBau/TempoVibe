@@ -106,6 +106,8 @@ function Detail({ p, d, a, zeige }: { p: Person; d: Daten; a: ReturnType<typeof 
   };
   const geaendert = gruppe !== p.gruppe || Number(anspruch) !== p.urlaubAnspruch || kinder.join() !== p.kinder.join() || allein !== !!p.alleinerziehend || u18 !== !!p.unter18
     || mail !== (p.email ?? '') || handy !== (p.handy ?? '') || austritt !== (p.austritt ?? '') || (abweichend || p.gruppe === 'angestellt' ? zahlDe(woche) !== (p.wochenStunden ?? (p.gruppe === 'angestellt' ? 38 : 41)) : !!p.wochenStunden);
+  // „gültig ab“ nur für Gruppe und Arbeitszeit; Kontaktdaten und Co. gelten sofort
+  const zeitAenderung = gruppe !== p.gruppe || (abweichend || gruppe === 'angestellt' ? zahlDe(woche) !== (p.wochenStunden ?? (p.gruppe === 'angestellt' ? 38 : 41)) : !!p.wochenStunden);
   const speichern = () => {
     const w = zahlDe(woche);
     if (!(Number(anspruch) >= 20 && Number(anspruch) <= 40)) return zeige('Urlaubsanspruch bitte zwischen 20 und 40 Arbeitstagen.', 'rot');
@@ -130,11 +132,11 @@ function Detail({ p, d, a, zeige }: { p: Person; d: Daten; a: ReturnType<typeof 
         <div className="pk-reihe" style={{ justifyContent: 'space-between' }}>
           <h2 style={{ fontSize: 22 }}>{voll(p)}</h2>
           <div className="pk-reihe">
-            <label className="pc-feld" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><span>Änderung gültig ab</span><input type="date" min={stichtag} value={ab} onChange={(e) => setAb(e.target.value < stichtag ? stichtag : e.target.value)} /></label>
+            {zeitAenderung && <label className="pc-feld" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><span>Gruppe und Arbeitszeit gelten ab</span><input type="date" min={stichtag} value={ab} onChange={(e) => setAb(e.target.value < stichtag ? stichtag : e.target.value)} /></label>}
             <Pk farbe="blau" gesperrt={!geaendert} onClick={speichern}>Speichern</Pk>
           </div>
         </div>
-        <span className="klein">Frühestens ab {tmj(stichtag)} (der laufende Monat ist schon in der Abrechnung). Jede Änderung steht im Änderungsverlauf.</span>
+        <span className="klein">{zeitAenderung ? `Gruppe und Arbeitszeit frühestens ab ${tmj(stichtag)} (der laufende Monat ist schon in der Abrechnung). ` : ''}Jede Änderung steht im Änderungsverlauf.</span>
       </section>
       <div className="pc-zwei">
         <section className="pc-karte">

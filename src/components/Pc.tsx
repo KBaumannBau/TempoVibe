@@ -1,13 +1,14 @@
 // Rahmen der PC-Ansichten: Navigation links je Rolle, Inhalt rechts (Entwurf V1)
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useDaten } from '../domain/store';
 import { appRolle, tageBeiBauleitung, tageBeimPolier, voll } from '../domain/sel';
 import type { Daten, Person, Rolle } from '../domain/types';
 import { Logo } from './Logo';
 
-interface NavPunkt { to: string; text: string; unter?: boolean; rollen: Rolle[]; zahl?: (d: Daten, ich: Person) => number }
+/** reiterVon: kein eigener Menüpunkt, sondern Reiter auf der Seite des Hauptpunkts (Rechte gelten weiter je Adresse) */
+interface NavPunkt { to: string; text: string; unter?: boolean; rollen: Rolle[]; zahl?: (d: Daten, ich: Person) => number; reiterVon?: string; reiterText?: string }
 
 const BUERO: Rolle[] = ['buero', 'gl'];
 const LEITUNG: Rolle[] = ['buero', 'gl', 'oberbauleitung', 'einkauf'];
@@ -25,17 +26,17 @@ export const PC_NAV: NavPunkt[] = [
   { to: '/pc/bl/widersprueche', text: 'Widersprüche', rollen: ['bauleitung'], zahl: (d) => d.tage.reduce((s, t) => s + t.korrekturen.filter((k) => k.antwort === 'widerspruch' && !k.entscheidung).length, 0) },
   { to: '/pc/bl/antraege', text: 'Urlaub und Anträge', rollen: ['bauleitung'], zahl: (d) => d.antraege.filter((a) => a.status === 'offen' && a.art !== 'krank').length },
   { to: '/pc/obl', text: 'Tage der Bauleiter', rollen: ['oberbauleitung'], zahl: (d) => d.tage.filter((t) => t.anOberbauleitung && t.status === 'bei_bauleitung').length },
-  { to: '/pc/stunden', text: 'Stunden', rollen: BUERO },
-  { to: '/pc/nachtstunden', text: 'Nachtstunden', unter: true, rollen: BUERO },
+  { to: '/pc/stunden', text: 'Stunden', reiterText: 'Stunden und Export', rollen: BUERO },
+  { to: '/pc/nachtstunden', text: 'Nachtstunden', reiterVon: '/pc/stunden', rollen: BUERO },
   { to: '/pc/mitarbeiter', text: 'Mitarbeiter', rollen: BUERO },
   { to: '/pc/mehrstunden', text: 'Mehrstunden Angestellte', unter: true, rollen: BUERO },
-  { to: '/pc/baustellen', text: 'Baustellen', rollen: [...LEITUNG] },
+  { to: '/pc/baustellen', text: 'Baustellen', reiterText: 'Laufende Baustellen', rollen: [...LEITUNG] },
   { to: '/pc/projektkosten', text: 'Projektkosten', unter: true, rollen: [...LEITUNG, 'bauleitung'] },
-  { to: '/pc/archiv', text: 'Baustellenarchiv', unter: true, rollen: [...LEITUNG] },
+  { to: '/pc/archiv', text: 'Archiv', reiterVon: '/pc/baustellen', rollen: [...LEITUNG] },
   { to: '/pc/disposition', text: 'Disposition', rollen: [...LEITUNG, 'bauleitung'] },
   { to: '/pc/nu', text: 'Nachunternehmer', rollen: [...LEITUNG] },
   { to: '/pc/abwesenheiten', text: 'Abwesenheiten', rollen: BUERO },
-  { to: '/pc/betriebsurlaub', text: 'Betriebsurlaub', unter: true, rollen: BUERO },
+  { to: '/pc/betriebsurlaub', text: 'Betriebsurlaub', reiterVon: '/pc/abwesenheiten', rollen: BUERO },
   { to: '/pc/auswertung/baustelle', text: 'Auswertung je Baustelle', rollen: [...LEITUNG, 'bauleitung', 'polier'] },
   { to: '/pc/auswertung/mitarbeiter', text: 'je Mitarbeiter', unter: true, rollen: BUERO },
   { to: '/pc/auswertung/nu', text: 'Helfer / Nachunternehmer', unter: true, rollen: ['buero', 'gl', 'einkauf'] },
@@ -60,13 +61,19 @@ export const funktionText = (p: Person) =>
 export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad?: string; rechts?: ReactNode; children: ReactNode }) {
   const { d, ich, abmelden } = useDaten();
   const nav = useNavigate();
+  const loc = useLocation();
   useEffect(() => {
     document.title = `${titel} · Stundenerfassung`;
     window.scrollTo(0, 0);
   }, [titel]);
   if (!ich) return null;
   const rolle = appRolle(d, ich);
-  const punkte = PC_NAV.filter((p) => p.rollen.includes(rolle));
+  const alle = PC_NAV.filter((p) => p.rollen.includes(rolle));
+  const punkte = alle.filter((p) => !p.reiterVon);
+  // Reiter: Hauptpunkt und seine Unterseiten, wenn die aktuelle Seite dazugehört
+  const hier = alle.find((p) => p.to === loc.pathname);
+  const haupt = hier ? alle.find((p) => p.to === (hier.reiterVon ?? hier.to)) : undefined;
+  const reiter = haupt ? [haupt, ...alle.filter((p) => p.reiterVon === haupt.to)] : [];
   return (
     <div className="pc">
       <nav className="pc-nav" aria-label="Bereiche">
@@ -74,7 +81,7 @@ export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad
         {punkte.map((p) => {
           const n = p.zahl?.(d, ich) ?? 0;
           return (
-            <NavLink key={p.to} to={p.to} end className={({ isActive }) => `${p.unter ? 'unter-punkt' : ''}${isActive ? ' aktiv' : ''}`}>
+            <NavLink key={p.to} to={p.to} end className={({ isActive }) => `${p.unter ? 'unter-punkt' : ''}${isActive || haupt?.to === p.to ? ' aktiv' : ''}`}>
               <span>{p.text}</span>{n > 0 && <span className="zahl-badge">{n}</span>}
             </NavLink>
           );
@@ -93,6 +100,11 @@ export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad
           </div>
           {rechts}
         </header>
+        {reiter.length > 1 && (
+          <div className="reiter" role="navigation" aria-label="Unterseiten" style={{ alignSelf: 'flex-start' }}>
+            {reiter.map((p) => <NavLink key={p.to} to={p.to} end className={({ isActive }) => (isActive ? 'aktiv' : '')}>{p.reiterText ?? p.text}</NavLink>)}
+          </div>
+        )}
         {children}
       </main>
     </div>
