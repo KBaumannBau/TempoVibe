@@ -76,6 +76,12 @@ Fahrtkosten, Verpflegung und Wegezeit trägt der Mitarbeiter nicht ein. Die Lohn
 
 **Anträge.** Urlaub, Frei vom Konto und Arbeitsbefreiung gehen an die Oberbauleitung. Urlaub geht danach noch an die Geschäftsführung.
 
+**Vergessenes Arbeitsende.** Liegt der Beginn einer offenen Schicht mehr als `SCHICHT_MAX_H` (16 h, `src/domain/zeit.ts`) zurück, zählt `rechneTag` keine Zeit mehr weiter (`endeFehlt`). Der Mitarbeiter sieht dann auf „Heute“ den Hinweis „Arbeitsende fehlt“ und meldet die Zeit als vergessen.
+
+**Stunden für andere (Polier).** Es gibt einen Einstieg `/p/stunden`. Er führt zu den drei bestehenden Abläufen: ohne Handy mit PIN, nachtragen, Helfer und NU. Die Freigaberegeln bleiben gleich.
+
+**PC-Menü.** Unterseiten wie Nachtstunden, Betriebsurlaub und Archiv sind Reiter auf der Hauptseite (`reiterVon` in `PC_NAV`, `src/components/Pc.tsx`). Die Rechte gelten weiter je Adresse.
+
 **Krankmeldung.** Die Meldung in der App ist eine schnelle Vorab-Meldung, bestätigt wird sie erst nach einem Anruf.
 
 - Sie steht sofort in der Disposition, aber als „unbestätigt“. Vor dem Senden setzt der Mitarbeiter einen Pflicht-Haken („Ich bin arbeitsunfähig und weiß, dass ich ab dem 4. Tag (bzw. 1. Tag) eine Krankschreibung brauche“). Eine Diagnose wird nie abgefragt.

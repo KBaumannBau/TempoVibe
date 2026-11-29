@@ -3,9 +3,9 @@
 // letzte Werktag, damit die Freigabe-Kette sofort etwas zu tun hat.
 
 import type { Daten, Person, Stempelung, StempelArt, Standort, Tag, ZuschlagEintrag } from './types';
-import { datumKey, istWerktag, isoAus, monatPlus, monatVon, montagDerWoche, plusTage, werktag } from './zeit';
+import { datumKey, istWerktag, isoAus, monatPlus, monatVon, montagDerWoche, plusTage, rechneTag, werktag } from './zeit';
 
-export const DATEN_VERSION = 7;
+export const DATEN_VERSION = 8;
 
 let nr = 1000;
 const person = (p: Partial<Person> & Pick<Person, 'id' | 'vorname' | 'nachname' | 'rolle'>): Person => ({
@@ -251,6 +251,43 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
   tag('tobias', g, 'beim_polier');
   for (const s of stempelungen) if (['buerger', 'weber', 'sgruber', 'roth', 'keller'].includes(s.personId)) s.standort = 'ohne';
 
+  // Stunden-Soll und Kosten passend zu den erzeugten Demo-Stunden, damit die Ampeln plausibel sind:
+  // 25050 leicht über Plan, 25062 etwas unter Plan, 25075 im Plan. Der Lohn läuft mit dem Mittellohn.
+  const ML = 63.5;
+  // seedStunden: alle Stunden wie in der Ampel (auch NU-Personen); seedLohn: nur eigene Leute (für den Lohn)
+  const seedStunden: Record<string, number> = {};
+  const seedLohn: Record<string, number> = {};
+  for (const t of tage) {
+    if (t.status === 'offen') continue;
+    const nu = personen.find((p) => p.id === t.personId)?.rolle === 'nu';
+    const r = rechneTag(stempelungen.filter((s) => s.personId === t.personId && s.datum === t.datum));
+    const bs = r.gueltig.find((s) => s.baustelleId)?.baustelleId;
+    if (bs) seedStunden[bs] = (seedStunden[bs] ?? 0) + r.arbeitMin / 60;
+    if (!nu) for (const ab of r.abschnitte) if (ab.baustelleId) seedLohn[ab.baustelleId] = (seedLohn[ab.baustelleId] ?? 0) + ab.min / 60;
+  }
+  const PLAN: Record<string, { tempo: number; fortschritt: number; material: number; geraete: number; nu: number }> = {
+    b25050: { tempo: 1.04, fortschritt: 0.72, material: 1.03, geraete: 0.96, nu: 0.98 },
+    b25062: { tempo: 0.94, fortschritt: 0.38, material: 0.92, geraete: 0.9, nu: 0.85 },
+    b25075: { tempo: 0.99, fortschritt: 0.5, material: 1.0, geraete: 0.97, nu: 0.96 },
+  };
+  const rund = (x: number, auf = 100) => Math.round(x / auf) * auf;
+  for (const b of baustellen) {
+    const pl = PLAN[b.id];
+    if (!pl || !b.ursprungsSoll) continue;
+    const ist = b.stundenIstVorher + (seedStunden[b.id] ?? 0);
+    b.stundenSollBisHeute = rund(ist / pl.tempo, 10);
+    b.stundenSoll = rund(b.stundenSollBisHeute / pl.fortschritt, 10);
+    b.ursprungsSoll = { ...b.ursprungsSoll, lohn: rund(b.stundenSoll * ML) };
+    const u = b.ursprungsSoll;
+    b.kosten = [
+      { art: 'Lohn', soll: u.lohn, ist: rund((b.stundenIstVorher + (seedLohn[b.id] ?? 0)) * ML) },
+      { art: 'Material', soll: u.material, ist: rund(u.material * pl.fortschritt * pl.material) },
+      { art: 'Geräte', soll: u.geraete, ist: rund(u.geraete * pl.fortschritt * pl.geraete) },
+    ];
+    b.gesamtSoll = u.lohn + u.material + u.geraete + u.nu;
+    b.gesamtIst = b.kosten.reduce((s, k) => s + k.ist, 0) + rund(u.nu * pl.fortschritt * pl.nu);
+  }
+
   // Projektkosten: Monate bis heute (abgeschlossen, wartet auf Lohnwert, läuft)
   for (const b of baustellen) {
     if (!b.ursprungsSoll) continue;
@@ -263,7 +300,8 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
       const f = i === 0 ? 0.35 : 1;
       monate.push({
         monat: m, status: i === 0 ? 'laeuft' : i === 1 ? 'wartet' : 'abgeschlossen',
-        lohn: i <= 1 ? 0 : Math.round((anteil('Lohn') / anzahl) * f),
+        // abgeschlossene Monate: Stunden vor den Demo-Tagen × Mittellohn; offene Monate rechnet die Seite aus den Stunden
+        lohn: i <= 1 ? 0 : Math.round((b.stundenIstVorher * ML) / (anzahl - 2)),
         material: Math.round((anteil('Material') / anzahl) * f), geraete: Math.round((anteil('Geräte') / anzahl) * f), nu: Math.round((Math.max(0, nuIst) / anzahl) * f),
       });
     }
