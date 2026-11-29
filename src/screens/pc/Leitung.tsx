@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PcSeite, Pill, Pk, h1, rollenText, useToast } from '../../components/Pc';
+import { PcSeite, Pill, Pk, funktionText, h1, rollenText, useToast } from '../../components/Pc';
 import { useDaten } from '../../domain/store';
 import {
   antraegeFuerBauleitung, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier, baustelle, baustelleVonTag, bsLang, bsName, einteilungAm, fristRueckmeldung, helferStunden, hinweiseTag, kontoStand, nameKomma, offeneKorrekturen, offeneWidersprueche, person, rechnung, stundenIstBaustelle, tageBeiBauleitung, tageBeimPolier, urlaubRest, voll,
@@ -78,7 +78,7 @@ export function PcGl() {
             const fehlen = bs ? d.antraege.filter((y) => y.id !== x.id && y.von <= x.bis && y.bis >= x.von && (y.status === 'genehmigt' || y.status === 'gemeldet') && d.einteilung.some((e) => e.personId === y.personId && e.baustelleId === bs.id)).length : 0;
             return (
               <tr key={x.id}>
-                <td><strong>{nameKomma(p)}</strong><br /><span className="klein">{rollenText(p.rolle) === p.rolle ? p.rolle : rollenText(p.rolle)}{bs ? ` · ${bsName(bs)}` : ''}</span></td>
+                <td><strong>{nameKomma(p)}</strong><br /><span className="klein">{funktionText(p)}{bs ? ` · ${bsName(bs)}` : ''}</span></td>
                 <td>{tm(x.von)}–{tmj(x.bis)}<br /><span className="klein">{art(x)}{fehlen ? ` · in der Zeit fehlt dort ${fehlen} weiterer Mitarbeiter` : ''}</span></td>
                 <td className="r">{x.tage}</td>
                 <td className="r">{x.art === 'urlaub' ? `${urlaubRest(d, p.id).rest} Tage` : h1(kontoStand(d, p.id) - (x.stunden ?? 0))}</td>
@@ -232,7 +232,7 @@ function TagZeile({ d, t, kind }: { d: Daten; t: Tag; kind: 'polier' | 'bauleitu
   return (
     <>
       <tr>
-        <td><strong>{nameKomma(p)}</strong><br /><span className="klein">{p.rolle === 'nu' ? 'Nachunternehmer' : rollenText(p.rolle) === p.rolle ? p.rolle : rollenText(p.rolle)}{!p.nutztApp ? ' · ohne Handy' : ''}</span></td>
+        <td><strong>{nameKomma(p)}</strong><br /><span className="klein">{p.rolle === 'nu' ? 'Nachunternehmer' : funktionText(p)}{!p.nutztApp ? ' · ohne Handy' : ''}</span></td>
         <td>{wtKurz(t.datum)} {tm(t.datum)}<br /><span className="klein">{r.beginn ? uhr(r.beginn.zeit) : '–'}–{r.ende ? uhr(r.ende.zeit) : '–'} · Pause {r.pauseMin} Min.</span></td>
         <td className="r">{h1(r.arbeitMin / 60)}</td>
         <td>{zus.length ? zus.map((z) => <div key={z.id} className="pk-reihe" style={{ gap: 4 }}><span className="klein">{z.art} {h1(z.stunden)}</span>{kind === 'polier' && <><button type="button" className="link klein" aria-pressed={z.entscheidung === 'ok'} onClick={() => a.zuschlagEntscheiden(t.id, z.id, 'ok')}>{z.entscheidung === 'ok' ? '✓ ok' : 'ok'}</button><button type="button" className="link klein" onClick={() => a.zuschlagEntscheiden(t.id, z.id, 'weg')}>{z.entscheidung === 'weg' ? 'gestrichen' : 'streichen'}</button></>}</div>) : <span className="klein">keine</span>}</td>

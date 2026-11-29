@@ -53,6 +53,9 @@ const ROLLEN_TEXT: Partial<Record<Rolle, string>> = {
   buero: 'Personal / HR / Lohn', gl: 'Geschäftsleitung', admin: 'Administrator', polier: 'Polier', bauleitung: 'Bauleiter', oberbauleitung: 'Oberbauleitung', einkauf: 'Einkauf',
 };
 export const rollenText = (r: Rolle) => ROLLEN_TEXT[r] ?? r;
+/** Funktion einer Person, groß geschrieben (Facharbeiter, Helfer, Azubi, Polier …) */
+export const funktionText = (p: Person) =>
+  ({ facharbeiter: 'Facharbeiter', helfer: p.gruppe === 'azubi' ? 'Azubi' : 'Helfer', vorarbeiter: 'Vorarbeiter', polier: 'Polier', bauleitung: 'Bauleiter', nu: 'Nachunternehmer' } as Partial<Record<Rolle, string>>)[p.rolle] ?? rollenText(p.rolle);
 
 export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad?: string; rechts?: ReactNode; children: ReactNode }) {
   const { d, ich, abmelden } = useDaten();

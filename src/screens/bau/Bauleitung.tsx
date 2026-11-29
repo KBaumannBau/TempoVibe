@@ -59,7 +59,6 @@ export function BHeute() {
           ))}
         </ul>
       )}
-      <Link to="/b/meine-zeit" className="knopf rahmen mittel">Meine Zeit</Link>
     </Seite>
   );
 }
@@ -72,7 +71,7 @@ function TagZeileB({ d, t }: { d: Daten; t: Tag }) {
       <Link to={`/b/tag/${t.id}`} className="zeile" style={{ minHeight: 60 }}>
         <span className="wachs">
           <span className="name">{voll(person(d, t.personId))}</span>
-          <span className="klein">{tm(t.datum)} · {stunden(r.arbeitMin / 60)} · Polier {t.polierFreigabeVon ? person(d, t.polierFreigabeVon).nachname : '–'}</span>
+          <span className="klein">{tm(t.datum)} · {stunden(r.arbeitMin / 60)} · {t.polierFreigabeVon ? `Polier ${person(d, t.polierFreigabeVon).nachname}` : person(d, t.personId).rolle === 'polier' || d.baustellen.some((b) => b.polierId === t.personId) ? 'eigener Tag des Poliers' : t.nachgetragenVon || t.bestaetigtMitPin ? 'vom Polier erfasst' : 'ohne Polier'}</span>
           {h.length > 0 && <span className="warn" style={{ fontSize: 14 }}>{h[0]}{h.length > 1 ? ` (+${h.length - 1})` : ''}</span>}
         </span>
         <Weiter />
@@ -270,7 +269,7 @@ export function BUrlaub() {
   const offen = offeneAntraege(d, ich.id);
   const rest = antraegeFuerBauleitung(d, ich.id).filter((a) => !offen.includes(a));
   return (
-    <Seite titel="Urlaub" menue="urlaub">
+    <Seite titel="Urlaub" menue="heute">
       <h1 className="h1 gross">Urlaub und Anträge</h1>
       <div className="hinweis blau">Anträge entscheidet die Oberbauleitung ({voll(person(d, d.oberbauleitungId))}). Du siehst die Anträge deiner Leute zur Info.</div>
       <h2 className="h2">Noch nicht entschieden ({offen.length})</h2>
@@ -295,7 +294,7 @@ export function BUrlaub() {
           </li>
         ))}
       </ul>
-      <p className="text">Krankmeldungen gehen direkt an die Lohnbuchhaltung. Du siehst nur, wer bis wann fehlt.</p>
+      <p className="text">Krankmeldungen laufen nicht hier: Der Mitarbeiter ruft seinen direkten Vorgesetzten an (bei Polieren dich). Bescheinigungen sieht nur das Büro.</p>
     </Seite>
   );
 }
@@ -340,7 +339,7 @@ export function BMeineZeit() {
   const tg = tagVon(d, ich.id, gestern);
   const knopf = (art: 'beginn' | 'pause' | 'weiter' | 'ende', text: string, farbe = 'blau') => <Knopf farbe={farbe} klasse="mittel" onClick={() => a.stempeln(art)}>{text}</Knopf>;
   return (
-    <Seite titel="Meine Zeit" menue="heute">
+    <Seite titel="Meine Zeit" menue="zeit">
       <Zurueck to="/b/heute">Heute</Zurueck>
       <h1 className="h1">Meine Zeit</h1>
       <section aria-label="Heute" className="karte pad">
@@ -458,13 +457,12 @@ export function BMehr() {
   const nav = useNavigate();
   const gruppen = [
     { titel: 'Für mich', punkte: [
-      { text: 'Meine Zeit', to: '/b/meine-zeit' },
       { text: 'Mein Mehrstundenkonto', to: '/ma/konto' },
       { text: 'Meine Anträge', to: '/ma/antraege' },
     ] },
-    { titel: 'Baustellen', punkte: [{ text: 'Helfer und NU gegenzeichnen', to: '/b/gegenzeichnen' }] },
+    { titel: 'Baustellen', punkte: [{ text: 'Helfer und NU gegenzeichnen', to: '/b/gegenzeichnen' }, { text: 'Anträge deiner Leute (zur Info)', to: '/b/urlaub' }] },
     { titel: 'Am PC', punkte: [{ text: 'PC-Ansicht öffnen (Disposition, Auswertungen)', to: '/pc/bl' }] },
-    { titel: 'Hilfe', punkte: [{ text: 'Hilfe', to: '/hilfe' }, { text: 'Häufige Fragen', to: '/faq' }, { text: 'Einführung ansehen', to: '/intro' }, { text: 'Datenschutz', to: '/datenschutz' }] },
+    { titel: 'Hilfe', punkte: [{ text: 'Hilfe (mit Fragen und Einführung)', to: '/hilfe' }, { text: 'Datenschutz', to: '/datenschutz' }] },
     { titel: 'Sicherheit', punkte: [{ text: 'Mitteilungen', to: '/ma/mitteilungen' }, { text: 'Passwort ändern', to: '/ma/pin' }, { text: 'Meine Geräte', to: '/ma/geraete' }] },
   ];
   return (

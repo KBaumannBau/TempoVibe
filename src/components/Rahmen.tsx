@@ -5,11 +5,11 @@ import { appRolle, tageBeiBauleitung, tageBeimPolier } from '../domain/sel';
 import type { Rolle } from '../domain/types';
 import { Logo } from './Logo';
 import { SPRACHEN, nurDeutsch, sprache, spracheAbgleichen, spracheWaehlen, tx, type Sprache } from '../i18n';
-import { IBalken, IDokument, IFrage, IHaken, IHaus, IKalender, ILeute, IMenue, ISonne, IUhr, IWelt, IZurueck } from './Icons';
+import { IBalken, IDokument, IFrage, IHaken, IHaus, IKalender, ILeute, IMenue, IUhr, IWelt, IZurueck } from './Icons';
 
 export type MenuePunkt =
   | 'stempeln' | 'einteilung' | 'konto' | 'antraege' | 'mehr'
-  | 'heute' | 'freigabe' | 'kolonne' | 'baustelle' | 'urlaub' | 'stunden' | 'nachweise';
+  | 'heute' | 'freigabe' | 'kolonne' | 'baustelle' | 'urlaub' | 'zeit' | 'stunden' | 'nachweise';
 
 interface Punkt { key: MenuePunkt; text: string; to: string; icon: ReactNode; badge?: number }
 
@@ -33,7 +33,7 @@ function punkte(rolle: Rolle, offenP: number, offenB: number): Punkt[] {
     return [
       { key: 'heute', text: 'Heute', to: '/b/heute', icon: <IHaus /> },
       { key: 'freigabe', text: 'Freigabe', to: '/b/freigabe', icon: <IHaken />, badge: offenB },
-      { key: 'urlaub', text: 'Urlaub', to: '/b/urlaub', icon: <ISonne /> },
+      { key: 'zeit', text: 'Meine Zeit', to: '/b/meine-zeit', icon: <IUhr /> },
       { key: 'baustelle', text: 'Baustellen', to: '/b/baustellen', icon: <IBalken /> },
       { key: 'mehr', text: 'Mehr', to: '/b/mehr', icon: <IMenue /> },
     ];

@@ -13,7 +13,7 @@ import { Abgemeldet, Antraege, Einteilung, Geraete, Konto, Krank, Mehr, Pin, Url
 import { Arbeitsbefreiung, AusweisSichtung, BetriebsurlaubWahl, Datenschutz, Faq, Hilfe, Intro, KrankRueckmeldung, Mitteilungen, NachweisNachreichen } from './screens/ma/Extra';
 import { NuHeute, NuMehr, NuNachweise, NuStunden } from './screens/nu/Nu';
 import { PFreigabe, PFreigegeben, PHeute, PKorrektur, PTag, PVorschlag } from './screens/polier/Freigabe';
-import { PAusfall, PAuswertung, PHelfer, PKolonne, PKosten, PMehr, PNachtragen, POhneHandy, PPinBestaetigen } from './screens/polier/Kolonne';
+import { PAusfall, PAuswertung, PHelfer, PKolonne, PKosten, PMehr, PNachtragen, POhneHandy, PPinBestaetigen, PStunden } from './screens/polier/Kolonne';
 import {
   BAntrag, BBaustelle, BBaustellen, BFreigabe, BGegenzeichnen, BHeute, BMehr, BMeineZeit, BNachtrag, BTag, BUrlaub, BZurueck,
 } from './screens/bau/Bauleitung';
@@ -68,7 +68,7 @@ const routen: [string, ReactNode, Rolle[]?][] = [
   ['/p/vorschlag', <PVorschlag />, P], ['/p/freigegeben', <PFreigegeben />, P], ['/p/ohne-handy', <POhneHandy />, P],
   ['/p/ohne-handy/pin/:pid/:datum', <PPinBestaetigen />, P], ['/p/nachtragen', <PNachtragen />, P], ['/p/helfer', <PHelfer />, P],
   ['/p/ausfall', <PAusfall />, P], ['/p/kolonne', <PKolonne />, P], ['/p/auswertung', <PAuswertung />, P], ['/p/kosten/:id', <PKosten />, P],
-  ['/p/mehr', <PMehr />, P],
+  ['/p/mehr', <PMehr />, P], ['/p/stunden', <PStunden />, P],
 
   ['/b/heute', <BHeute />, B], ['/b/freigabe', <BFreigabe />, B], ['/b/tag/:id', <BTag />, B], ['/b/tag/:id/zurueck', <BZurueck />, B],
   ['/b/gegenzeichnen', <BGegenzeichnen />, B], ['/b/vorschlag', <PVorschlag />, B], ['/b/urlaub', <BUrlaub />, B], ['/b/antrag/:id', <BAntrag />, B],

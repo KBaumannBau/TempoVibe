@@ -50,7 +50,7 @@ export function PHeute() {
   if (offen) aufgaben.push({ text: `${offen} ${offen === 1 ? 'Tag' : 'Tage'} freigeben`, unter: gruppen.filter((g) => g.tage.length).map((g) => `${g.baustelle.kst}: ${g.tage.length}`).join(' · '), to: '/p/freigabe' });
   if (vorschlaege.length) aufgaben.push({ text: `${vorschlaege.length} Meldung${vorschlaege.length === 1 ? '' : 'en'} „Stempeln vergessen“`, unter: vorschlaege.map((v) => voll(person(d, v.personId))).join(', '), to: '/p/vorschlag', warn: true });
   for (const p of ohneHandy) aufgaben.push({ text: `Stunden für ${voll(p)} erfassen`, unter: 'ohne Handy, bestätigt mit PIN', to: '/p/ohne-handy' });
-  aufgaben.push({ text: 'Helfer und Nachunternehmer eintragen', unter: 'Stunden laut Disposition', to: '/p/helfer' });
+  aufgaben.push({ text: 'Stunden für andere eintragen', unter: 'ohne Handy, nachtragen, Helfer und Nachunternehmer', to: '/p/stunden' });
   return (
     <Seite titel="Heute" menue="heute">
       <div className="kopfzeilen">
@@ -341,19 +341,31 @@ export function PFreigegeben() {
   const liste = d.tage
     .filter((t) => ((t.polierOk ?? []).includes(ich.id) || t.polierFreigabeVon === ich.id) && t.personId !== ich.id && t.status !== 'offen')
     .sort((x, y) => (x.datum < y.datum ? 1 : -1))
-    .slice(0, 30);
+    .slice(0, 60);
+  // nach Tagen gruppiert, der neueste Tag ist aufgeklappt
+  const tage = [...new Set(liste.map((t) => t.datum))];
   return (
     <Seite titel="Schon freigegeben" menue="freigabe">
       <Zurueck to="/p/freigabe">Freigabe</Zurueck>
       <h1 className="h1">Schon freigegeben</h1>
-      <ul className="liste">
-        {liste.map((t) => (
-          <li key={t.id} className="zeile">
-            <span className="wachs"><span className="fett">{voll(person(d, t.personId))}</span><span className="klein">{tm(t.datum)} · {stunden(stundenTag(d, t.personId, t.datum))}</span></span>
-            <span className={t.status === 'freigegeben' ? 'ok' : 'klein'} style={{ fontSize: 14 }}>{t.status === 'freigegeben' ? 'an Lohnbuchhaltung' : t.status === 'bei_bauleitung' ? 'bei Bauleitung' : 'beim anderen Polier'}</span>
-          </li>
-        ))}
-      </ul>
+      {tage.map((datum, i) => {
+        const anTag = liste.filter((t) => t.datum === datum);
+        const summe = anTag.reduce((s, t) => s + stundenTag(d, t.personId, t.datum), 0);
+        return (
+          <details key={datum} className="faq" open={i === 0}>
+            <summary>{tagLang(datum)} · {anTag.length} {anTag.length === 1 ? 'Tag' : 'Tage'} · {stunden(summe)}</summary>
+            <ul className="liste">
+              {anTag.map((t) => (
+                <li key={t.id} className="zeile">
+                  <span className="wachs"><span className="fett">{voll(person(d, t.personId))}</span><span className="klein">{stunden(stundenTag(d, t.personId, t.datum))}</span></span>
+                  <span className={t.status === 'freigegeben' ? 'ok' : 'klein'} style={{ fontSize: 14 }}>{t.status === 'freigegeben' ? 'an Lohnbuchhaltung' : t.status === 'bei_bauleitung' ? 'bei Bauleitung' : 'beim anderen Polier'}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
+      {!tage.length && <p className="text">Noch nichts freigegeben.</p>}
     </Seite>
   );
 }

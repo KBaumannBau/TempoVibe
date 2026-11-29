@@ -65,7 +65,7 @@ export function POhneHandy() {
   const b = pid ? einteilungAm(d, pid, datum) : undefined;
   return (
     <Seite titel="Ohne Handy" menue="heute">
-      <Zurueck to="/p/heute">Heute</Zurueck>
+      <Zurueck to="/p/stunden">Stunden für andere</Zurueck>
       <h1 className="h1">Stunden ohne Handy</h1>
       {leute.length === 0 ? <p className="text">In deiner Kolonne arbeiten alle mit Handy.</p> : (
         <>
@@ -152,7 +152,7 @@ export function PNachtragen() {
   const tage = [0, -1, -2, -3, -4].map((n) => (n === 0 ? d.heute : werktag(d.heute, n)));
   return (
     <Seite titel="Zeiten nachtragen" menue="mehr">
-      <Zurueck to="/p/mehr">Mehr</Zurueck>
+      <Zurueck to="/p/stunden">Stunden für andere</Zurueck>
       <h1 className="h1">Zeiten nachtragen</h1>
       <p className="text">Zum Beispiel, wenn ein Handy verloren ging. Der Mitarbeiter sieht den Eintrag später in seiner App.</p>
       <div className="feld">
@@ -198,7 +198,7 @@ export function PHelfer() {
   ];
   return (
     <Seite titel="Helfer und NU" menue="heute">
-      <Zurueck to="/p/heute">Heute</Zurueck>
+      <Zurueck to="/p/stunden">Stunden für andere</Zurueck>
       <h1 className="h1">Helfer und Nachunternehmer</h1>
       <BaustelleWahl liste={liste} wert={bs} setWert={setBs} />
       <Auswahl label="Tag" spalten={2} wert={datum} setWert={setDatum} optionen={[{ wert: d.heute, text: `Heute ${tm(d.heute)}` }, { wert: werktag(d.heute, -1), text: `${wtKurz(werktag(d.heute, -1))} ${tm(werktag(d.heute, -1))}` }]} />
@@ -344,7 +344,7 @@ export function PKolonne() {
         })}
       </ul>
       {weg.length > 0 && <div className="hinweis blau">Ab {wtKurz(tag)} woanders eingeteilt: {weg.map((p) => `${voll(p)} (${bsName(einteilungAm(d, p.id, tag))})`).join(', ')}</div>}
-      <p className="text">Gründe für Abwesenheit sieht nur die Lohnbuchhaltung.</p>
+      <p className="text">Krankmeldungen deiner Leute kommen als Anruf zu dir. Eine Diagnose erfährst du nicht, Bescheinigungen sieht nur das Büro.</p>
     </Seite>
   );
 }
@@ -442,21 +442,17 @@ export function PMehr() {
   const nav = useNavigate();
   const gruppen = [
     { titel: 'Kolonne', punkte: [
-      { text: 'Stunden ohne Handy', to: '/p/ohne-handy' },
-      { text: 'Zeiten nachtragen', to: '/p/nachtragen' },
-      { text: 'Helfer und Nachunternehmer', to: '/p/helfer' },
+      { text: 'Stunden für andere eintragen', to: '/p/stunden' },
       { text: 'Ausfall melden', to: '/p/ausfall', zusatz: '01.12.–31.03.' },
-      { text: 'Stempeln vergessen', to: '/p/vorschlag' },
     ] },
     { titel: 'Für mich', punkte: [
-      { text: 'Meine Zeit stempeln', to: '/ma/heute' },
       { text: 'Meine Einteilung', to: '/ma/einteilung' },
       { text: 'Mein Konto', to: '/ma/konto' },
       { text: 'Urlaub und Anträge', to: '/ma/antraege' },
     ] },
     { titel: 'Nachunternehmer', punkte: [{ text: 'Ausweis eintragen', to: '/ma/ausweis' }] },
     { titel: 'Am PC', punkte: [{ text: 'PC-Ansicht öffnen', to: '/pc/polier' }] },
-    { titel: 'Hilfe', punkte: [{ text: 'Hilfe', to: '/hilfe' }, { text: 'Häufige Fragen', to: '/faq' }, { text: 'Einführung ansehen', to: '/intro' }, { text: 'Datenschutz', to: '/datenschutz' }] },
+    { titel: 'Hilfe', punkte: [{ text: 'Hilfe (mit Fragen und Einführung)', to: '/hilfe' }, { text: 'Datenschutz', to: '/datenschutz' }] },
     { titel: 'Sicherheit', punkte: [{ text: 'Mitteilungen', to: '/ma/mitteilungen' }, { text: 'Passwort ändern', to: '/ma/pin' }, { text: 'Meine Geräte', to: '/ma/geraete' }] },
   ];
   return (
@@ -464,6 +460,36 @@ export function PMehr() {
       <h1 className="h1 gross">Mehr</h1>
       <MehrListe gruppen={gruppen} />
       <Demo abmelden={() => { abmelden(); nav('/'); }} />
+    </Seite>
+  );
+}
+
+/** P16: Stunden für andere eintragen – ein Einstieg, zuerst die Frage „für wen?“ */
+export function PStunden() {
+  const { d, ich } = useIch();
+  const meine = baustellenVonPolier(d, ich.id).map((b) => b.id);
+  const ohneHandy = d.personen.filter((p) => !p.nutztApp && p.rolle !== 'nu' && d.einteilung.some((e) => e.personId === p.id && e.datum === d.heute && meine.includes(e.baustelleId)));
+  const wege = [
+    { text: 'Kollege ohne Handy', unter: `bestätigt mit PIN auf deinem Handy${ohneHandy.length ? ` · heute: ${ohneHandy.map((p) => voll(p)).join(', ')}` : ''}`, to: '/p/ohne-handy' },
+    { text: 'Mitarbeiter mit App nachtragen', unter: 'z. B. Handy verloren oder leer · der Mitarbeiter bestätigt später in seiner App', to: '/p/nachtragen' },
+    { text: 'Helfer und Nachunternehmer', unter: 'Stunden laut Disposition · die Bauleitung zeichnet gegen', to: '/p/helfer' },
+  ];
+  return (
+    <Seite titel="Stunden für andere" menue="heute">
+      <Zurueck to="/p/heute">Heute</Zurueck>
+      <h1 className="h1">Stunden für andere eintragen</h1>
+      <span className="unter">Für wen?</span>
+      <ul className="liste">
+        {wege.map((x) => (
+          <li key={x.to}>
+            <Link to={x.to} className="zeile" style={{ minHeight: 64 }}>
+              <span className="wachs"><span className="name">{x.text}</span><span className="klein">{x.unter}</span></span>
+              <Weiter />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="text">Wer erfasst, gibt nicht frei: Diese Tage gibt die Bauleitung frei.</p>
     </Seite>
   );
 }
