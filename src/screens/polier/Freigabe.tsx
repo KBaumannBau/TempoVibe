@@ -7,17 +7,17 @@ import { Auswahl, BaustelleWahl, Erledigt, Knopf, Weiter, ZuschlagInfo } from '.
 import { useIch } from '../../domain/store';
 import { KrankAnrufe } from '../../components/Krank';
 import {
-  baustellenVonPolier, bsName, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier, fristRueckmeldung, hinweiseTag, offeneKorrekturen, person, rechnung, stundenJeBaustelle, stundenTag, tageBeimPolier, voll, wartetAufPolier,
+  bsName, fristRueckmeldung, hinweiseTag, offeneKorrekturen, ohneHandyHeute, person, rechnung, stundenJeBaustelle, stundenTag, tageBeimPolier, voll, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier, wartetAufPolier,
 } from '../../domain/sel';
-import type { Daten, Tag } from '../../domain/types';
+import type { Baustelle, Daten, Tag } from '../../domain/types';
 import { artName, stunden, tagLang, tm, uhr } from '../../domain/zeit';
 import { geltendeStunden, konflikte, zuschlagArt } from '../../domain/zuschlaege';
 
 // Die eigene Meldung bearbeitet nie der Polier selbst, sondern die Bauleitung
 const offeneVorschlaege = (d: Daten, polierId: string) => vorschlaegeFuerPolier(d, polierId);
 
-/** Kurze Zeile für einen Tag in einer Liste */
-function TagZeile({ d, t, ziel }: { d: Daten; t: Tag; ziel: string }) {
+/** Kurze Zeile für einen Tag in einer Freigabe-Liste (Polier und Bauleitung, Handy). info: zweite Zeile, sonst Zeiten und Zuschläge */
+export function TagZeile({ d, t, ziel, info }: { d: Daten; t: Tag; ziel: string; info?: string }) {
   const p = person(d, t.personId);
   const r = rechnung(d, t.personId, t.datum);
   const h = hinweiseTag(d, t);
@@ -27,14 +27,32 @@ function TagZeile({ d, t, ziel }: { d: Daten; t: Tag; ziel: string }) {
         <span className="wachs">
           <span className="name">{voll(p)}</span>
           <span className="klein">
-            {tm(t.datum)} · {r.beginn ? uhr(r.beginn.zeit) : '–'}–{r.ende ? uhr(r.ende.zeit) : '–'} · {stunden(r.arbeitMin / 60)}
-            {t.zuschlaege.length ? ` · ${t.zuschlaege.length} Zuschl.` : ''}
+            {info ?? <>{tm(t.datum)} · {r.beginn ? uhr(r.beginn.zeit) : '–'}–{r.ende ? uhr(r.ende.zeit) : '–'} · {stunden(r.arbeitMin / 60)}
+            {t.zuschlaege.length ? ` · ${t.zuschlaege.length} Zuschl.` : ''}</>}
           </span>
           {h.length > 0 && <span className="warn" style={{ fontSize: 14 }}>{h[0]}{h.length > 1 ? ` (+${h.length - 1})` : ''}</span>}
         </span>
         <Weiter />
       </Link>
     </li>
+  );
+}
+
+/** Freigabe-Seiten: gewählte Baustelle (zuerst eine mit offenen Tagen) */
+export function useBaustelleMitTagen<G extends { baustelle: Baustelle; tage: Tag[] }>(gruppen: G[]) {
+  const [bs, setBs] = useState(gruppen.find((g) => g.tage.length)?.baustelle.id ?? gruppen[0]?.baustelle.id ?? '');
+  return { g: gruppen.find((x) => x.baustelle.id === bs) ?? gruppen[0], setBs };
+}
+
+/** Bestätigung nach einer Sammel-Freigabe */
+export function FreigabeFertig({ n, text, zurueck }: { n: number; text: string; zurueck: () => void }) {
+  return (
+    <Seite titel="Freigegeben" menue="freigabe">
+      <Fueller />
+      <Erledigt titel={`${n} ${n === 1 ? 'Tag' : 'Tage'} freigegeben`}><p className="text" style={{ textAlign: 'center' }}>{text}</p></Erledigt>
+      <Fueller />
+      <Knopf onClick={zurueck}>Zurück zur Freigabe</Knopf>
+    </Seite>
   );
 }
 
@@ -45,7 +63,7 @@ export function PHeute() {
   const offen = gruppen.reduce((s, g) => s + g.tage.length, 0);
   const vorschlaege = offeneVorschlaege(d, ich.id);
   const eigen = rechnung(d, ich.id, d.heute);
-  const ohneHandy = d.personen.filter((p) => !p.nutztApp && d.einteilung.some((e) => e.personId === p.id && e.datum === d.heute && baustellenVonPolier(d, ich.id).some((b) => b.id === e.baustelleId)));
+  const ohneHandy = ohneHandyHeute(d, ich.id);
   const aufgaben: { text: string; unter: string; to: string; warn?: boolean }[] = [];
   if (offen) aufgaben.push({ text: `${offen} ${offen === 1 ? 'Tag' : 'Tage'} freigeben`, unter: gruppen.filter((g) => g.tage.length).map((g) => `${g.baustelle.kst}: ${g.tage.length}`).join(' · '), to: '/p/freigabe' });
   if (vorschlaege.length) aufgaben.push({ text: `${vorschlaege.length} Meldung${vorschlaege.length === 1 ? '' : 'en'} „Stempeln vergessen“`, unter: vorschlaege.map((v) => voll(person(d, v.personId))).join(', '), to: '/p/vorschlag', warn: true });
@@ -84,19 +102,9 @@ export function PHeute() {
 export function PFreigabe() {
   const { d, ich, a } = useIch();
   const gruppen = tageBeimPolier(d, ich.id);
-  const [bs, setBs] = useState(gruppen.find((g) => g.tage.length)?.baustelle.id ?? gruppen[0]?.baustelle.id ?? '');
+  const { g, setBs } = useBaustelleMitTagen(gruppen);
   const [fertig, setFertig] = useState(0);
-  const g = gruppen.find((x) => x.baustelle.id === bs) ?? gruppen[0];
-  if (fertig) {
-    return (
-      <Seite titel="Freigegeben" menue="freigabe">
-        <Fueller />
-        <Erledigt titel={`${fertig} ${fertig === 1 ? 'Tag' : 'Tage'} freigegeben`}><p className="text" style={{ textAlign: 'center' }}>Sie liegen jetzt bei der Bauleitung.</p></Erledigt>
-        <Fueller />
-        <Knopf onClick={() => setFertig(0)}>Zurück zur Freigabe</Knopf>
-      </Seite>
-    );
-  }
+  if (fertig) return <FreigabeFertig n={fertig} text="Sie liegen jetzt bei der Bauleitung." zurueck={() => setFertig(0)} />;
   if (!g) return <Seite titel="Freigabe" menue="freigabe"><h1 className="h1 gross">Freigabe</h1><p className="text">Du hast keine Baustelle.</p></Seite>;
   const ohne = g.tage.filter((t) => hinweiseTag(d, t).length === 0 && rechnung(d, t.personId, t.datum).zustand === 'fertig');
   const mit = g.tage.filter((t) => !ohne.includes(t));

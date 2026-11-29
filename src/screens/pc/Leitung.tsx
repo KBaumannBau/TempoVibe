@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { PcSeite, Pill, Pk, funktionText, h1, rollenText, useToast } from '../../components/Pc';
 import { useDaten } from '../../domain/store';
 import {
-  antraegeFuerBauleitung, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier, baustelle, baustelleVonTag, bsLang, bsName, einteilungAm, fristRueckmeldung, helferStunden, hinweiseTag, kontoStand, nameKomma, offeneKorrekturen, offeneWidersprueche, person, rechnung, stundenIstBaustelle, tageBeiBauleitung, tageBeimPolier, urlaubRest, voll,
+  antraegeFuerBauleitung, baustelle, baustelleVonTag, bsLang, bsName, einteilungAm, fristRueckmeldung, helferStunden, hinweiseTag, kontoStand, nameKomma, offeneHelferBauleitung, offeneKorrekturen, offeneWidersprueche, ohneHandyHeute, person, rechnung, stundenIstBaustelle, tageBeiBauleitung, tageBeimPolier, urlaubRest, voll, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier,
 } from '../../domain/sel';
 import { artName, monatName, monatVon, plusTage, tm, tmj, uhr, wtKurz } from '../../domain/zeit';
 import { lohnPersonen, lohnZeile } from '../../domain/lohn';
@@ -293,7 +293,7 @@ export function PcPolier() {
   const todo = [
     { n: offen, was: 'Tage zur Freigabe', to: '/pc/polier/freigabe' },
     { n: vergessen.length, was: 'Meldungen „Stempeln vergessen“', to: '/p/vorschlag' },
-    { n: d.personen.filter((p) => !p.nutztApp && p.rolle !== 'nu' && kolonne.some((e) => e.personId === p.id)).length, was: 'Stunden ohne Handy erfassen', to: '/p/ohne-handy' },
+    { n: ohneHandyHeute(d, ich!.id).length, was: 'Stunden ohne Handy erfassen', to: '/p/ohne-handy' },
     { n: d.helferDispo.filter((h) => bs.some((b) => b.id === h.baustelleId)).length, was: 'Helfer- und NU-Stunden schreiben', to: '/pc/polier/helfer' },
   ];
   return (
@@ -378,7 +378,7 @@ export function PcBl() {
   const { d, a, ich } = useDaten();
   const bs = d.baustellen.filter((b) => b.bauleitungId === ich!.id && !b.archiviert);
   const frei = tageBeiBauleitung(d, ich!.id).reduce((s, g) => s + g.tage.length, 0);
-  const gz = d.helfer.filter((h) => !h.gegengezeichnet && bs.some((b) => b.id === h.baustelleId)).length;
+  const gz = offeneHelferBauleitung(d, ich!.id).length;
   const ws = d.tage.reduce((s, t) => s + t.korrekturen.filter((k) => k.antwort === 'widerspruch' && !k.entscheidung).length, 0);
   const an = antraegeFuerBauleitung(d, ich!.id).filter((x) => x.status === 'offen').length;
   const eigen = d.tage.find((t) => t.personId === ich!.id && t.datum === d.heute);
@@ -425,8 +425,7 @@ export function PcBlFreigabe() {
 export function PcBlGegenzeichnen() {
   const { d, a, ich } = useDaten();
   const [toast, zeige] = useToast();
-  const bs = d.baustellen.filter((b) => b.bauleitungId === ich!.id);
-  const offen = d.helfer.filter((h) => !h.gegengezeichnet && bs.some((b) => b.id === h.baustelleId));
+  const offen = offeneHelferBauleitung(d, ich!.id);
   return (
     <PcSeite titel="Gegenzeichnen" pfad="Bauleiter › Gegenzeichnen · Vier-Augen für Stunden ohne App">
       {toast}

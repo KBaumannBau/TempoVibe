@@ -4,11 +4,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
-import { Auswahl, BaustelleWahl, Erledigt, Haken, Knopf, Weiter, ZuschlagInfo } from '../../components/Teile';
+import { Auswahl, BaustelleWahl, Haken, Knopf, Weiter, ZuschlagInfo } from '../../components/Teile';
 import { useDaten, useIch } from '../../domain/store';
 import {
-  antraegeFuerBauleitung, baustelle, baustellenVonBauleitung, bsLang, bsName, einteilungAm, helferStunden, hinweiseTag, nachtragSumme, offeneWidersprueche, person, rechnung,
-  stundenJeBaustelle, stundenTag, tageBeiBauleitung, tagVon, urlaubRest, voll, vorschlaegeFuerBauleitung, wartetAufBauleitung,
+  antraegeFuerBauleitung, baustelle, baustellenVonBauleitung, bsLang, bsName, einteilungAm, helferStunden, hinweiseTag, nachtragSumme, offeneHelferBauleitung, offeneWidersprueche, person, rechnung, stundenJeBaustelle, stundenTag, tageBeiBauleitung, tagVon, urlaubRest, voll, vorschlaegeFuerBauleitung, wartetAufBauleitung,
 } from '../../domain/sel';
 import type { Antrag, Daten, Nachtrag, Tag } from '../../domain/types';
 import { artName, euro, euroAbw, stunden, tagLang, tm, uhr, werktag, wtKurz } from '../../domain/zeit';
@@ -16,20 +15,17 @@ import { geltendeStunden, zuschlagArt } from '../../domain/zuschlaege';
 import { Demo, MehrListe } from '../ma/Rest';
 import { KrankAnrufe } from '../../components/Krank';
 import { StundenKarte } from '../polier/Kolonne';
+import { FreigabeFertig, TagZeile, useBaustelleMitTagen } from '../polier/Freigabe';
 
 /** Anträge der eigenen Leute, die noch entschieden werden (nur zur Info, es entscheidet die Oberbauleitung) */
 const offeneAntraege = (d: Daten, blId: string) => antraegeFuerBauleitung(d, blId).filter((a) => a.status === 'offen' || a.status === 'bauleitung_ok');
-const offeneHelfer = (d: Daten, blId: string) => {
-  const meine = baustellenVonBauleitung(d, blId).map((b) => b.id);
-  return d.helfer.filter((h) => !h.gegengezeichnet && meine.includes(h.baustelleId));
-};
 
 /** B1: Heute bei der Bauleitung */
 export function BHeute() {
   const { d, ich } = useIch();
   const freigabe = tageBeiBauleitung(d, ich.id).reduce((s, g) => s + g.tage.length, 0);
   const antraege = offeneAntraege(d, ich.id);
-  const helfer = offeneHelfer(d, ich.id);
+  const helfer = offeneHelferBauleitung(d, ich.id);
   const meldungen = vorschlaegeFuerBauleitung(d, ich.id);
   const gestern = werktag(d.heute, -1);
   const eigenOffen = tagVon(d, ich.id, gestern)?.status === 'offen';
@@ -63,40 +59,19 @@ export function BHeute() {
   );
 }
 
+/** Tag-Zeile der Bauleitung: wie beim Polier, zweite Zeile mit dem freigebenden Polier */
 function TagZeileB({ d, t }: { d: Daten; t: Tag }) {
-  const r = rechnung(d, t.personId, t.datum);
-  const h = hinweiseTag(d, t);
-  return (
-    <li>
-      <Link to={`/b/tag/${t.id}`} className="zeile" style={{ minHeight: 60 }}>
-        <span className="wachs">
-          <span className="name">{voll(person(d, t.personId))}</span>
-          <span className="klein">{tm(t.datum)} · {stunden(r.arbeitMin / 60)} · {t.polierFreigabeVon ? `Polier ${person(d, t.polierFreigabeVon).nachname}` : person(d, t.personId).rolle === 'polier' || d.baustellen.some((b) => b.polierId === t.personId) ? 'eigener Tag des Poliers' : t.nachgetragenVon || t.bestaetigtMitPin ? 'vom Polier erfasst' : 'ohne Polier'}</span>
-          {h.length > 0 && <span className="warn" style={{ fontSize: 14 }}>{h[0]}{h.length > 1 ? ` (+${h.length - 1})` : ''}</span>}
-        </span>
-        <Weiter />
-      </Link>
-    </li>
-  );
+  const wer = t.polierFreigabeVon ? `Polier ${person(d, t.polierFreigabeVon).nachname}` : person(d, t.personId).rolle === 'polier' || d.baustellen.some((b) => b.polierId === t.personId) ? 'eigener Tag des Poliers' : t.nachgetragenVon || t.bestaetigtMitPin ? 'vom Polier erfasst' : 'ohne Polier';
+  return <TagZeile d={d} t={t} ziel={`/b/tag/${t.id}`} info={`${tm(t.datum)} · ${stunden(stundenTag(d, t.personId, t.datum))} · ${wer}`} />;
 }
 
 /** B2: Freigabe */
 export function BFreigabe() {
   const { d, ich, a } = useIch();
   const gruppen = tageBeiBauleitung(d, ich.id);
-  const [bs, setBs] = useState(gruppen.find((g) => g.tage.length)?.baustelle.id ?? gruppen[0]?.baustelle.id ?? '');
+  const { g, setBs } = useBaustelleMitTagen(gruppen);
   const [fertig, setFertig] = useState(0);
-  const g = gruppen.find((x) => x.baustelle.id === bs) ?? gruppen[0];
-  if (fertig) {
-    return (
-      <Seite titel="Freigegeben" menue="freigabe">
-        <Fueller />
-        <Erledigt titel={`${fertig} ${fertig === 1 ? 'Tag' : 'Tage'} freigegeben`}><p className="text" style={{ textAlign: 'center' }}>Sie gehen an die Lohnbuchhaltung.</p></Erledigt>
-        <Fueller />
-        <Knopf onClick={() => setFertig(0)}>Zurück zur Freigabe</Knopf>
-      </Seite>
-    );
-  }
+  if (fertig) return <FreigabeFertig n={fertig} text="Sie gehen an die Lohnbuchhaltung." zurueck={() => setFertig(0)} />;
   if (!g) return <Seite titel="Freigabe" menue="freigabe"><p className="text">Keine Baustellen.</p></Seite>;
   const summe = g.tage.reduce((s, t) => s + stundenTag(d, t.personId, t.datum), 0);
   const mit = g.tage.filter((t) => hinweiseTag(d, t).length > 0);
@@ -224,7 +199,7 @@ export function BZurueck() {
 /** B5: Helfer- und NU-Stunden gegenzeichnen */
 export function BGegenzeichnen() {
   const { d, ich, a } = useIch();
-  const offen = offeneHelfer(d, ich.id);
+  const offen = offeneHelferBauleitung(d, ich.id);
   const [weg, setWeg] = useState<string[]>([]);
   const nachBs = [...new Set(offen.map((h) => h.baustelleId))];
   return (

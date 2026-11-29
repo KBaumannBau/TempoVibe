@@ -45,6 +45,11 @@ export function baustelleVonTag(d: Daten, personId: string, datum: string) {
 }
 
 export const baustellenVonPolier = (d: Daten, polierId: string) => d.baustellen.filter((b) => b.polierId === polierId);
+/** Leute ohne Handy, die heute auf den Baustellen dieses Poliers eingeteilt sind (der Polier erfasst ihre Stunden) */
+export const ohneHandyHeute = (d: Daten, polierId: string) => d.personen.filter((p) => !p.nutztApp && p.rolle !== 'nu' &&
+  d.einteilung.some((e) => e.personId === p.id && e.datum === d.heute && baustellenVonPolier(d, polierId).some((b) => b.id === e.baustelleId)));
+/** Helfer- und NU-Stunden, die der Bauleiter noch gegenzeichnen muss */
+export const offeneHelferBauleitung = (d: Daten, blId: string) => d.helfer.filter((h) => !h.gegengezeichnet && baustelle(d, h.baustelleId)?.bauleitungId === blId);
 export const baustellenVonBauleitung = (d: Daten, blId: string) => d.baustellen.filter((b) => b.bauleitungId === blId && b.stundenSoll > 0);
 
 /** Alle Baustellen eines Tages in der Reihenfolge der Arbeit (Baustellenwechsel), sonst laut Einteilung */

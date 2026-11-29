@@ -6,7 +6,7 @@ import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
 import { Auswahl, BaustelleWahl, Erledigt, Haken, Knopf, PinFeld, Weiter } from '../../components/Teile';
 import { useDaten, useIch } from '../../domain/store';
 import {
-  abwesendBis, baustelle, baustellenVonPolier, bsLang, bsName, einteilungAm, helferStunden, person, rechnung, stundenIstBaustelle, tagVon, voll,
+  abwesendBis, baustelle, baustellenVonPolier, bsLang, bsName, einteilungAm, helferStunden, ohneHandyHeute, person, rechnung, stundenIstBaustelle, tagVon, voll,
 } from '../../domain/sel';
 import type { Baustelle, Daten } from '../../domain/types';
 import { euro, plusTage, stunden, tagLang, tm, werktag, wtKurz } from '../../domain/zeit';
@@ -467,8 +467,7 @@ export function PMehr() {
 /** P16: Stunden für andere eintragen – ein Einstieg, zuerst die Frage „für wen?“ */
 export function PStunden() {
   const { d, ich } = useIch();
-  const meine = baustellenVonPolier(d, ich.id).map((b) => b.id);
-  const ohneHandy = d.personen.filter((p) => !p.nutztApp && p.rolle !== 'nu' && d.einteilung.some((e) => e.personId === p.id && e.datum === d.heute && meine.includes(e.baustelleId)));
+  const ohneHandy = ohneHandyHeute(d, ich.id);
   const wege = [
     { text: 'Kollege ohne Handy', unter: `bestätigt mit PIN auf deinem Handy${ohneHandy.length ? ` · heute: ${ohneHandy.map((p) => voll(p)).join(', ')}` : ''}`, to: '/p/ohne-handy' },
     { text: 'Mitarbeiter mit App nachtragen', unter: 'z. B. Handy verloren oder leer · der Mitarbeiter bestätigt später in seiner App', to: '/p/nachtragen' },
