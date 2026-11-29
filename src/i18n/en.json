@@ -846,5 +846,16 @@
  "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "My child is sick, and I know that I need a doctor's certificate from day 1.",
  "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "I am unfit for work and know that I need a sick note from day {0}.",
  "Noch nicht bestätigt: Ruf bitte {0} an.": "Not confirmed yet: please call {0}.",
- "Bestätigt nach Gespräch mit {0}": "Confirmed after call with {0}"
+ "Bestätigt nach Gespräch mit {0}": "Confirmed after call with {0}",
+ "Tage ansehen ›": "View days ›",
+ "Betriebsurlaub {0}–{1}:": "Company holiday {0}–{1}:",
+ "Bitte triff deine Auswahl ›": "Please make your choice ›",
+ "Auswahl gespeichert am {0}": "Choice saved on {0}",
+ "Ansehen oder ändern ›": "View or change ›",
+ "{0}: Arbeitsende fehlt.": "{0}: end of work is missing.",
+ "Deine Meldung liegt beim Polier.": "Your report is with the site foreman.",
+ "Jetzt als vergessen melden ›": "Report as forgotten now ›",
+ "Arbeitsende fehlt.": "End of work is missing.",
+ "Arbeitsende fehlt": "End of work missing",
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Report the missing time as forgotten. Your site foreman takes it over, then you can send the day."
 }

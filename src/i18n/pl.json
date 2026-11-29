@@ -846,5 +846,16 @@
  "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Moje dziecko jest chore i wiem, że potrzebuję zaświadczenia od lekarza od 1. dnia.",
  "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Jestem niezdolny do pracy i wiem, że potrzebuję zwolnienia od {0}. dnia.",
  "Noch nicht bestätigt: Ruf bitte {0} an.": "Jeszcze niepotwierdzone: zadzwoń proszę do {0}.",
- "Bestätigt nach Gespräch mit {0}": "Potwierdzone po rozmowie z: {0}"
+ "Bestätigt nach Gespräch mit {0}": "Potwierdzone po rozmowie z: {0}",
+ "Tage ansehen ›": "Zobacz dni ›",
+ "Betriebsurlaub {0}–{1}:": "Urlop zakładowy {0}–{1}:",
+ "Bitte triff deine Auswahl ›": "Dokonaj proszę wyboru ›",
+ "Auswahl gespeichert am {0}": "Wybór zapisany {0}",
+ "Ansehen oder ändern ›": "Zobacz lub zmień ›",
+ "{0}: Arbeitsende fehlt.": "{0}: brak końca pracy.",
+ "Deine Meldung liegt beim Polier.": "Twoje zgłoszenie jest u majstra.",
+ "Jetzt als vergessen melden ›": "Zgłoś teraz jako zapomniane ›",
+ "Arbeitsende fehlt.": "Brak końca pracy.",
+ "Arbeitsende fehlt": "Brak końca pracy",
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Zgłoś brakujący czas jako zapomniany. Majster go przejmie, potem możesz wysłać dzień."
 }

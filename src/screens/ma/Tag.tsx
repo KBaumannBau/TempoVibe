@@ -28,7 +28,12 @@ export function TagAbschluss() {
 }
 
 /** Hinweis, solange das Arbeitsende fehlt */
-function NichtBeendet() {
+function NichtBeendet({ vergangen }: { vergangen?: boolean }) {
+  if (vergangen) return <>
+    <div className="hinweis orange"><strong>{tx("Arbeitsende fehlt.")}</strong> {' '}{tx("Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.")}</div>
+    <Fueller />
+    <Link to="/ma/vergessen" className="knopf blau">{tx("Stempeln vergessen melden")}</Link>
+  </>;
   return <>
     <div className="hinweis orange"><strong>{tx("Der Tag ist noch nicht beendet.")}</strong> {' '}{tx("Stempel zuerst das Arbeitsende oder melde es als vergessen.")}</div>
     <Link to="/ma/vergessen" className="link">{tx("Eine Zeit fehlt oder ist falsch")}</Link>
@@ -71,13 +76,13 @@ export function TagPruefen() {
         ))}
         {r.gueltig.length === 0 && <li className="zeile klein">{tx("Für diesen Tag ist nichts gestempelt.")}</li>}
       </ol>
-      <section aria-label={tx("Summe")} className="karte drei mitte" style={{ padding: '14px 16px', display: 'grid' }}>
+      {!unfertig && <section aria-label={tx("Summe")} className="karte drei mitte" style={{ padding: '14px 16px', display: 'grid' }}>
         <div className="kopfzeilen"><span className="klein">{tx("Gearbeitet")}</span><span className="zahl" style={{ fontSize: 22 }}>{stunden(ist)}</span></div>
         <div className="kopfzeilen"><span className="klein">{tx("Soll")}</span><span className="zahl" style={{ fontSize: 22 }}>{stunden(soll)}</span></div>
         <div className="kopfzeilen"><span className="klein">{tx("Konto")}</span><span className="zahl" style={{ fontSize: 22 }}>{vorzeichen(ist - soll)}</span></div>
-      </section>
+      </section>}
       {r.pauseAutoMin > 0 && <div className="hinweis orange"><strong>{tx("Zu wenig Pause.")}</strong> {' '}{tx("Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.", r.pauseAutoMin)}</div>}
-      {unfertig ? <NichtBeendet /> : <>
+      {unfertig ? <NichtBeendet vergangen={r.endeFehlt} /> : <>
         {mitZ && (
           <section aria-label={tx("Zuschläge")} className="karte pad">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -127,7 +132,7 @@ export function Zuschlaege() {
   if (rechnung(d, ich.id, datum).zustand !== 'fertig') return (
     <Seite titel={tx("Zuschläge")} menue="stempeln">
       <h1 className="h1">{tagLang(datum)}</h1>
-      <NichtBeendet />
+      <NichtBeendet vergangen={rechnung(d, ich.id, datum).endeFehlt} />
     </Seite>
   );
 

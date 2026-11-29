@@ -181,6 +181,8 @@ export interface TagRechnung {
   abschnitte: { baustelleId?: string; min: number }[];
   /** Nachtarbeit 20:00–05:00 in Minuten */
   nachtMin: number;
+  /** Schicht nicht beendet und schon zu lange her (vergessenes Arbeitsende): es läuft keine Zeit weiter */
+  endeFehlt: boolean;
 }
 
 /** Minuten zwischen a und b, die zwischen 20:00 und 05:00 liegen */
@@ -201,6 +203,9 @@ const ms = (iso: string) => new Date(iso).getTime();
  * in Abschnitten von mindestens 15 Min. Fehlt am Ende des Tages Pause, wird sie automatisch
  * von der Arbeitszeit abgezogen, höchstens bis auf 6 h bzw. 9 h.
  */
+/** Länger kann eine Schicht nicht laufen (10 h Arbeit nach ArbZG plus Pausen und Puffer) */
+export const SCHICHT_MAX_H = 16;
+
 export function rechneTag(alle: Stempelung[], jetzt: Date = new Date()): TagRechnung {
   const gueltig = alle.filter((s) => !s.ersetztDurch).sort((a, b) => ms(a.zeit) - ms(b.zeit));
   let arbeitMin = 0;
@@ -256,9 +261,11 @@ export function rechneTag(alle: Stempelung[], jetzt: Date = new Date()): TagRech
       zustand = 'fertig';
     }
   }
-  // läuft noch: bis jetzt zählen
-  if (zustand === 'arbeit' && marke !== null && jetzt.getTime() > marke) buche(jetzt.getTime());
-  if (zustand === 'pause' && pauseStart) {
+  // läuft noch: bis jetzt zählen, aber nur solange die Schicht realistisch noch laufen kann.
+  // Ist der Beginn länger als SCHICHT_MAX_H her, wurde das Arbeitsende vergessen: nichts weiterzählen.
+  const endeFehlt = (zustand === 'arbeit' || zustand === 'pause') && gueltig.length > 0 && jetzt.getTime() - ms(gueltig[0].zeit) > SCHICHT_MAX_H * 3600000;
+  if (!endeFehlt && zustand === 'arbeit' && marke !== null && jetzt.getTime() > marke) buche(jetzt.getTime());
+  if (!endeFehlt && zustand === 'pause' && pauseStart) {
     const m = Math.max(0, (jetzt.getTime() - ms(pauseStart.zeit)) / 60000);
     pauseMin += m;
     pausen.push({ von: uhr(pauseStart.zeit), min: m, raucher: pauseStart.raucher });
@@ -286,6 +293,7 @@ export function rechneTag(alle: Stempelung[], jetzt: Date = new Date()): TagRech
   }
   const raucherMin = pausen.filter((p) => p.raucher).reduce((x, p) => x + p.min, 0);
   if (zustand === 'fertig' && raucherMin > 0) hinweise.push(tx("Raucherpausen: {0} Min.", Math.round(raucherMin)));
+  if (endeFehlt) hinweise.unshift(tx("Arbeitsende fehlt"));
   const pauseFehlt = false;
   for (const s of gueltig) {
     if (s.standort === 'weicht_ab') hinweise.push(tx("{0}: Standort ca. {1} m entfernt", artName(s.art), s.entfernungM ?? '?'));
@@ -305,6 +313,7 @@ export function rechneTag(alle: Stempelung[], jetzt: Date = new Date()): TagRech
     pausen,
     pauseGesetzlichMin,
     pauseAutoMin,
+    endeFehlt,
     zustand,
     seit: last?.zeit,
     hinweise: [...new Set(hinweise)],

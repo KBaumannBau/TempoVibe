@@ -846,5 +846,16 @@
  "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Mio figlio è malato e so che mi serve un certificato medico dal 1° giorno.",
  "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Sono inabile al lavoro e so che mi serve un certificato medico dal giorno {0}.",
  "Noch nicht bestätigt: Ruf bitte {0} an.": "Non ancora confermato: per favore chiama {0}.",
- "Bestätigt nach Gespräch mit {0}": "Confermato dopo la telefonata con {0}"
+ "Bestätigt nach Gespräch mit {0}": "Confermato dopo la telefonata con {0}",
+ "Tage ansehen ›": "Vedi i giorni ›",
+ "Betriebsurlaub {0}–{1}:": "Ferie aziendali {0}–{1}:",
+ "Bitte triff deine Auswahl ›": "Per favore fai la tua scelta ›",
+ "Auswahl gespeichert am {0}": "Scelta salvata il {0}",
+ "Ansehen oder ändern ›": "Vedi o modifica ›",
+ "{0}: Arbeitsende fehlt.": "{0}: manca la fine del lavoro.",
+ "Deine Meldung liegt beim Polier.": "La tua segnalazione è dal capocantiere.",
+ "Jetzt als vergessen melden ›": "Segnala ora come dimenticato ›",
+ "Arbeitsende fehlt.": "Manca la fine del lavoro.",
+ "Arbeitsende fehlt": "Manca la fine del lavoro",
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Segnala l'orario mancante come dimenticato. Il capocantiere lo riprende, poi puoi inviare la giornata."
 }

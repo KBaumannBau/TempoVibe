@@ -8,7 +8,7 @@ import { Knopf } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { bsLang, einteilungAm, person, rechnung, tagVon, voll } from '../../domain/sel';
 import { dauer, kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, stunden, tagLang, tm, uhr, wtKurz } from '../../domain/zeit';
-import { MehrListe, Demo } from '../ma/Rest';
+import { HILFE_PUNKTE, MehrListe, Demo } from '../ma/Rest';
 import { tx } from '../../i18n';
 
 export function NuHeute() {
@@ -163,7 +163,7 @@ export function NuMehr() {
   const { abmelden } = useIch();
   const nav = useNavigate();
   const gruppen = [
-    { titel: tx("Hilfe"), punkte: [{ text: tx("Hilfe"), to: '/hilfe' }, { text: tx("Häufige Fragen"), to: '/faq' }, { text: tx("Einführung ansehen"), to: '/intro' }, { text: tx("Datenschutz"), to: '/datenschutz' }] },
+    { titel: tx("Hilfe"), punkte: HILFE_PUNKTE() },
     { titel: tx("Für mich"), punkte: [{ text: tx("Mitteilungen"), to: '/ma/mitteilungen' }, { text: tx("Passwort ändern"), to: '/ma/pin' }, { text: tx("Meine Geräte"), to: '/ma/geraete' }] },
   ];
   return (

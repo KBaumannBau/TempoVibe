@@ -846,5 +846,16 @@
  "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Moje dijete je bolesno i znam da trebam potvrdu liječnika od 1. dana.",
  "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Nesposoban sam za rad i znam da trebam doznaku od {0}. dana.",
  "Noch nicht bestätigt: Ruf bitte {0} an.": "Još nije potvrđeno: molimo nazovi {0}.",
- "Bestätigt nach Gespräch mit {0}": "Potvrđeno nakon razgovora s: {0}"
+ "Bestätigt nach Gespräch mit {0}": "Potvrđeno nakon razgovora s: {0}",
+ "Tage ansehen ›": "Pogledaj dane ›",
+ "Betriebsurlaub {0}–{1}:": "Kolektivni godišnji {0}–{1}:",
+ "Bitte triff deine Auswahl ›": "Molimo odaberi ›",
+ "Auswahl gespeichert am {0}": "Odabir spremljen {0}",
+ "Ansehen oder ändern ›": "Pogledaj ili promijeni ›",
+ "{0}: Arbeitsende fehlt.": "{0}: nedostaje kraj rada.",
+ "Deine Meldung liegt beim Polier.": "Tvoja prijava je kod poslovođe.",
+ "Jetzt als vergessen melden ›": "Prijavi sada kao zaboravljeno ›",
+ "Arbeitsende fehlt.": "Nedostaje kraj rada.",
+ "Arbeitsende fehlt": "Nedostaje kraj rada",
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Prijavi vrijeme koje nedostaje kao zaboravljeno. Poslovođa ga preuzima, a zatim možeš poslati dan."
 }

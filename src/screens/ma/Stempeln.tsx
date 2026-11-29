@@ -8,7 +8,7 @@ import { Auswahl, Knopf } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { baustelle, bsLang, bsName, einteilungAm, hatOrtung, person, rechnung, tagVon, voll } from '../../domain/sel';
 import type { StempelArt } from '../../domain/types';
-import { artName, dauer, sollFuer, stunden, tagLang, uhr, werktag } from '../../domain/zeit';
+import { artName, dauer, plusTage, sollFuer, stunden, tagLang, uhr, werktag } from '../../domain/zeit';
 import { tx } from '../../i18n';
 
 interface Gewaehlt { bs?: string; vonHand?: boolean; grund?: string }
@@ -52,19 +52,35 @@ export function Heute() {
     if (gewaehlt.bs) nav('.', { replace: true, state: null });
   };
 
+  // Statuszeile nur, wenn etwas noch nicht gesendet ist (kein Netz)
   const status = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8 }} className="unter">
-        <span className="punkt" style={{ background: online ? 'var(--gruen)' : 'var(--orange)' }} aria-hidden="true" />
-        {online ? tx("Online · alles gesendet") : tx("Kein Netz · wird nachgesendet")}
-      </span>
-      <Link to="/ma/vergessen" className="link">{tx("Stempeln vergessen?")}</Link>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {!online && <span style={{ display: 'flex', alignItems: 'center', gap: 8 }} className="unter">
+        <span className="punkt" style={{ background: 'var(--orange)' }} aria-hidden="true" />
+        {tx("Kein Netz · wird nachgesendet")}
+      </span>}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <Link to="/ma/mitteilungen" className="link">{tx("Mitteilungen")}</Link>
+        <Link to="/ma/vergessen" className="link">{tx("Stempeln vergessen?")}</Link>
+      </div>
     </div>
   );
+
+  // Vergangene Tage, an denen das Arbeitsende fehlt (letzte 10 Tage)
+  const endeFehlt = [...new Set(d.stempelungen.filter((s) => s.personId === ich.id && s.datum < d.heute && s.datum >= plusTage(d.heute, -10)).map((s) => s.datum))]
+    .filter((t) => tagVon(d, ich.id, t)?.status !== 'freigegeben' && rechnung(d, ich.id, t).endeFehlt)
+    .sort();
 
   const neu = d.mitteilungen.filter((m) => m.personId === ich.id && !m.gelesen);
   const hinweise = (
     <>
+      {endeFehlt.map((t) => {
+        const gemeldet = d.vergessen.some((v) => v.personId === ich.id && v.datum === t && v.art === 'ende' && v.status === 'offen');
+        return gemeldet
+          ? <div key={t} className="hinweis blau"><strong>{tx("{0}: Arbeitsende fehlt.", tagLang(t))}</strong> {' '}{tx("Deine Meldung liegt beim Polier.")}</div>
+          : <Link key={t} to="/ma/vergessen" className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}>
+            <strong>{tx("{0}: Arbeitsende fehlt.", tagLang(t))}</strong> {' '}{tx("Jetzt als vergessen melden ›")}</Link>;
+      })}
       {neu.length > 0 && (
         <Link to="/ma/mitteilungen" className="hinweis blau" style={{ textDecoration: 'none', display: 'block' }}>
           <strong>{neu.length === 1 ? neu[0].titel : tx("{0} neue Mitteilungen", neu.length)}</strong>{neu.length === 1 ? `: ${neu[0].text}` : ''}

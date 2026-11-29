@@ -2,9 +2,10 @@
 // Krank-Rückmeldung, Ausweis-Sichtung, Hilfe, Häufige Fragen, Datenschutz, Einführung
 
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck, mehrVon, startVon } from '../../components/Rahmen';
 import { Auswahl, Erledigt, Knopf } from '../../components/Teile';
+import { FreiArt } from './Rest';
 import { useDaten, useIch } from '../../domain/store';
 import { appRolle, bsName, einteilungAm, kontoStand, person, urlaubRest, voll } from '../../domain/sel';
 import type { Daten, Person } from '../../domain/types';
@@ -140,7 +141,8 @@ export function Arbeitsbefreiung() {
   return (
     <Seite titel={tx("Arbeitsbefreiung")} menue="antraege">
       <Zurueck to="/ma/antraege">{tx("Anträge")}</Zurueck>
-      <h1 className="h1">{tx("Arbeitsbefreiung")}</h1>
+      <h1 className="h1">{tx("Frei nehmen")}</h1>
+      <FreiArt wert="arbeitsbefreiung" />
       <p className="unter">{tx("Bezahlte Freistellung laut Tarifvertrag (Sozialtag)")}</p>
       <span className="fett">{tx("Anlass wählen")}</span>
       <ul className="liste">{ANLAESSE.map((y) => <li key={y.id}><button type="button" className="zeile" aria-pressed={anlass === y.id} style={{ cursor: 'pointer', background: anlass === y.id ? 'var(--blau-hell)' : undefined }} onClick={() => setAnlass(y.id)}><span className="wachs"><span className="fett">{y.l}</span><span className="klein">{y.id === 'arzt' ? tx("nach Bedarf, stundenweise") : tx(y.tage > 1 ? "{0} Arbeitstage" : "{0} Arbeitstag", y.tage)}</span></span></button></li>)}</ul>
@@ -295,30 +297,26 @@ export function Hilfe() {
   const [suche, setSuche] = useState('');
   const q = suche.trim().toLowerCase();
   const liste = texte.hilfe.filter((h) => !q || `${h.t} ${h.p.join(' ')} ${h.k}`.toLowerCase().includes(q));
+  const fragen = texte.faq.filter((f) => !q || `${f.q} ${f.a}`.toLowerCase().includes(q));
   return (
     <Seite titel={tx("Hilfe")} menue="mehr">
       <Zurueck to={zurueckZiel(d, ich)}>{ich ? tx("Mehr") : tx("Anmeldung")}</Zurueck>
       <h1 className="h1">{tx("Hilfe")}</h1>
       <div className="feld"><label htmlFor="hs">{tx("Suchen")}</label><input id="hs" className="eingabe" type="search" value={suche} onChange={(e) => setSuche(e.target.value)} placeholder={tx("z. B. PIN, Pause, Urlaub")} /></div>
-      <div className="pk-reihe"><Link className="link" to="/faq">{tx("Häufige Fragen")}</Link><Link className="link" to="/intro">{tx("Einführung ansehen")}</Link><Link className="link" to="/datenschutz">{tx("Datenschutz")}</Link></div>
+      <Link className="knopf rahmen mittel" to="/intro">{tx("Einführung ansehen")}</Link>
       {liste.map((h) => (
         <details key={h.id} className="faq"><summary>{h.t}</summary>{h.p.map((x, i) => <p key={i} className="text">{x}</p>)}</details>
       ))}
-      {!liste.length && <p className="text">{tx("Nichts gefunden. Frag deinen Polier oder ruf im Büro an.")}</p>}
+      {fragen.length > 0 && <h2 className="h2">{tx("Häufige Fragen")}</h2>}
+      {fragen.map((f, i) => <details key={i} className="faq"><summary>{f.q}</summary><p className="text">{f.a}</p></details>)}
+      {!liste.length && !fragen.length && <p className="text">{tx("Nichts gefunden. Frag deinen Polier oder ruf im Büro an.")}</p>}
     </Seite>
   );
 }
 
+/** Häufige Fragen stehen jetzt in der Hilfe (mit Suche); alte Adresse leitet um */
 export function Faq() {
-  const { d, ich } = useDaten();
-  return (
-    <Seite titel={tx("Häufige Fragen")} menue="mehr">
-      <Zurueck to={zurueckZiel(d, ich)}>{ich ? tx("Mehr") : tx("Anmeldung")}</Zurueck>
-      <h1 className="h1">{tx("Häufige Fragen")}</h1>
-      {texte.faq.map((f, i) => <details key={i} className="faq"><summary>{f.q}</summary><p className="text">{f.a}</p></details>)}
-      <div className="pk-reihe"><Link className="link" to="/hilfe">{tx("Zur Hilfe")}</Link><Link className="link" to="/intro">{tx("Einführung ansehen")}</Link></div>
-    </Seite>
-  );
+  return <Navigate to="/hilfe" replace />;
 }
 
 export function Datenschutz() {

@@ -44,7 +44,7 @@ export function Anmeldung() {
             <Link to="/registrierung" className="knopf rahmen mittel">Erste Anmeldung mit Brief</Link>
             <Link to="/sperre" className="knopf rahmen mittel">Anmelden mit Passwort</Link>
           </div>
-          <div className="pk-reihe"><Link className="link" to="/intro">Einführung</Link><Link className="link" to="/hilfe">Hilfe</Link><Link className="link" to="/faq">Häufige Fragen</Link><Link className="link" to="/datenschutz">Datenschutz</Link></div>
+          <div className="pk-reihe"><Link className="link" to="/hilfe">Hilfe</Link><Link className="link" to="/datenschutz">Datenschutz</Link></div>
         </section>
         <section className="hinweis blau" aria-label="So funktioniert die Demo">
           <strong>So funktioniert die Demo:</strong> Alle Daten sind erfunden und liegen nur in diesem Browser. Stempelt Stefan einen Tag und sendet ihn, erscheint er bei Polier Martin Keller und danach bei Bauleiter Willibald Bürger. Oben rechts im Kopf kommst du über „?“ zu „Mehr“ und dort zum Personenwechsel.

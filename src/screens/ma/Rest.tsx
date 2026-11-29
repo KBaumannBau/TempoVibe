@@ -1,7 +1,7 @@
 // Mitarbeiter: Einteilung, Woche, Konto, Anträge, Mehr, Passwort, Geräte, Abgemeldet
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { IHandyWeg } from '../../components/Icons';
 import { Fueller, Seite, Zurueck, mehrVon } from '../../components/Rahmen';
 import { Auswahl, Erledigt, Knopf, Weiter } from '../../components/Teile';
@@ -22,7 +22,7 @@ const STATUS: Record<TagStatus, string> = {
 export function Einteilung() {
   const { d, ich } = useIch();
   const morgen = werktag(d.heute, 1);
-  const karte = (datum: string, titel: string) => {
+  const karte = (datum: string, titel: string, ohneLeute = false) => {
     const b = einteilungAm(d, ich.id, datum);
     const polier = b?.polierId ? person(d, b.polierId) : undefined;
     const bl = b ? person(d, b.bauleitungId) : undefined;
@@ -30,8 +30,8 @@ export function Einteilung() {
       <section aria-label={titel} className="karte pad">
         <span className="fett klein" style={{ color: 'var(--blau-dunkel)' }}>{titel} · {tagLang(datum)}</span>
         <span className="titel fett" style={{ fontSize: 19, lineHeight: 1.3 }}>{b ? bsLang(b) : tx("Keine Einteilung")}</span>
-        {polier && <span className="unter">{tx("Melden bei Polier {0}", voll(polier))}</span>}
-        {bl && <span className="unter">{tx("Bauleiter {0}", voll(bl))}</span>}
+        {!ohneLeute && polier && <span className="unter">{tx("Melden bei Polier {0}", voll(polier))}</span>}
+        {!ohneLeute && bl && <span className="unter">{tx("Bauleiter {0}", voll(bl))}</span>}
       </section>
     );
   };
@@ -41,7 +41,7 @@ export function Einteilung() {
       <h1 className="h1 gross">{tx("Meine Einteilung")}</h1>
       {karte(d.heute, tx("Heute"))}
       {aenderung && <div className="hinweis orange"><strong>{tx("Ab morgen andere Baustelle.")}</strong> {' '}{tx("Du bekommst bei jeder Änderung eine Nachricht.")}</div>}
-      {karte(morgen, tx("Morgen"))}
+      {karte(morgen, tx("Morgen"), !aenderung)}
       <Link to="/ma/woche" className="link">{tx("Ganze Woche und Kalender")}</Link>
     </Seite>
   );
@@ -76,8 +76,9 @@ export function Woche() {
               <span className="fett" style={{ width: 44 }}>{wtKurz(t)}<br /><span className="klein" style={{ fontWeight: 400 }}>{tm(t)}</span></span>
               <span className="wachs">
                 <span className="fett">{ft ?? (weg ? tx("Abwesend") : bsName(b))}</span>
-                <span className="klein">{ft ? tx("Feiertag") : tag ? `${stunden(h)} · ${STATUS[tag.status]}` : t > d.heute ? tx('geplant') : '–'}</span>
+                <span className="klein">{ft ? tx("Feiertag") : rechnung(d, ich.id, t).endeFehlt ? tx("Arbeitsende fehlt") : tag ? tx("{0} · Soll {1} · {2}", stunden(h), stunden(sollFuer(ich, t)), STATUS[tag.status]) : t > d.heute ? tx('geplant') : '–'}</span>
               </span>
+              {tag && tag.status !== 'offen' && <span className="fett tab">{vorzeichen(h - sollFuer(ich, t))}</span>}
             </li>
           );
         })}
@@ -92,7 +93,6 @@ export function Konto() {
   const { d, ich } = useIch();
   const stand = kontoStand(d, ich.id);
   const bestaetigt = kontoStand(d, ich.id, true);
-  const tage = d.tage.filter((t) => t.personId === ich.id && t.status !== 'offen').sort((x, y) => y.datum.localeCompare(x.datum)).slice(0, 8);
   const angestellt = ich.gruppe === 'angestellt';
   return (
     <Seite titel={tx("Mein Konto")} menue="konto">
@@ -102,18 +102,7 @@ export function Konto() {
         <span className="zahl" style={{ fontSize: 34 }}>{stunden(stand)}</span>
         <span className="unter">{tx("davon von der Bauleitung freigegeben: {0}", stunden(bestaetigt))}</span>
       </section>
-      <h2 className="h2">{tx("Letzte Tage")}</h2>
-      <ul className="liste">
-        {tage.map((t) => {
-          const h = stundenTag(d, ich.id, t.datum);
-          return (
-            <li key={t.id} className="zeile">
-              <span className="wachs"><span className="fett">{tagLang(t.datum)}</span><span className="klein">{tx("{0} · Soll {1} · {2}", stunden(h), stunden(sollFuer(ich, t.datum)), STATUS[t.status])}</span></span>
-              <span className="fett tab">{vorzeichen(h - sollFuer(ich, t.datum))}</span>
-            </li>
-          );
-        })}
-      </ul>
+      <Link to="/ma/woche" className="link">{tx("Tage ansehen ›")}</Link>
       {!angestellt && <p className="text">{tx("Über 150 h wird ausbezahlt. Frei vom Konto geht im Sommer erst ab 100 h, im Winter (Dezember bis März) bis 50 h. Verbindlich rechnet die Lohnbuchhaltung.")}</p>}
     </Seite>
   );
@@ -126,6 +115,10 @@ export function Antraege() {
   const { d, ich } = useIch();
   const { rest } = urlaubRest(d, ich.id);
   const meine = d.antraege.filter((x) => x.personId === ich.id).sort((x, y) => y.gestellt.localeCompare(x.gestellt));
+  // Betriebsurlaub: Hinweis-Karte nur, solange die Auswahl offen ist; danach als Eintrag in der Liste
+  const bu = d.betriebsurlaub;
+  const buWahl = bu.wahl[ich.id];
+  const buOffen = bu.bis >= d.heute && !buWahl?.gespeichert && ich.rolle !== 'nu';
   return (
     <Seite titel={tx("Anträge")} menue="antraege">
       <h1 className="h1 gross">{tx("Anträge")}</h1>
@@ -138,12 +131,21 @@ export function Antraege() {
         <Link to="/ma/urlaub" className="knopf blau mittel">{tx("Frei nehmen")}</Link>
         <Link to="/ma/krank" className="knopf rahmen mittel">{tx("Krank melden")}</Link>
       </div>
-      <div className="zwei">
-        <Link to="/ma/arbeitsbefreiung" className="knopf rahmen mittel">{tx("Arbeitsbefreiung")}</Link>
-        <Link to="/ma/betriebsurlaub" className="knopf rahmen mittel">{tx("Betriebsurlaub")}</Link>
-      </div>
+      {buOffen && (
+        <Link to="/ma/betriebsurlaub" className="hinweis orange" style={{ textDecoration: 'none', display: 'block' }}>
+          <strong>{tx("Betriebsurlaub {0}–{1}:", tm(bu.von), tm(bu.bis))}</strong> {' '}{tx("Bitte triff deine Auswahl ›")}</Link>
+      )}
       <h2 className="h2">{tx("Meine Anträge")}</h2>
       <ul className="liste">
+        {buWahl?.gespeichert && (
+          <li className="zeile">
+            <span className="wachs">
+              <span className="fett">{tx("Betriebsurlaub")} {tm(bu.von)}–{tm(bu.bis)}</span>
+              <span className="klein">{tx("Auswahl gespeichert am {0}", tm(buWahl.gespeichert.slice(0, 10)))}</span>
+              <Link className="link" to="/ma/betriebsurlaub">{tx("Ansehen oder ändern ›")}</Link>
+            </span>
+          </li>
+        )}
         {meine.map((x) => (
           <li key={x.id} className="zeile">
             <span className="wachs">
@@ -167,11 +169,19 @@ export function Antraege() {
   );
 }
 
-/** A2: Urlaub oder Frei vom Konto beantragen */
+/** Art beim Frei nehmen: Urlaub, vom Konto oder Arbeitsbefreiung (eigener Ablauf) */
+export function FreiArt({ wert, setWert }: { wert: 'urlaub' | 'konto' | 'arbeitsbefreiung'; setWert?: (w: 'urlaub' | 'konto') => void }) {
+  const nav = useNavigate();
+  return <Auswahl label={tx("Art")} spalten={3} klein optionen={[{ wert: 'urlaub' as const, text: tx("Urlaub") }, { wert: 'konto' as const, text: tx("Vom Konto") }, { wert: 'arbeitsbefreiung' as const, text: tx("Arbeitsbefreiung") }]} wert={wert}
+    setWert={(w) => { if (w === 'arbeitsbefreiung') nav('/ma/arbeitsbefreiung', { replace: true }); else if (setWert) setWert(w); else nav(`/ma/urlaub?art=${w}`, { replace: true }); }} />;
+}
+
+/** A2: Frei nehmen – Urlaub oder Frei vom Konto (Arbeitsbefreiung über die Auswahl) */
 export function Urlaub() {
   const { d, ich, a } = useIch();
   const nav = useNavigate();
-  const [art, setArt] = useState<AntragArt>('urlaub');
+  const [such] = useSearchParams();
+  const [art, setArt] = useState<AntragArt>(such.get('art') === 'konto' ? 'konto' : 'urlaub');
   const [von, setVon] = useState(werktag(d.heute, 10));
   const [bis, setBis] = useState(werktag(d.heute, 14));
   const tage = bis >= von ? arbeitstage(von, bis) : 0;
@@ -186,7 +196,7 @@ export function Urlaub() {
     <Seite titel={tx("Frei nehmen")} menue="antraege">
       <Zurueck to="/ma/antraege">{tx("Anträge")}</Zurueck>
       <h1 className="h1">{tx("Frei nehmen")}</h1>
-      <Auswahl label={tx("Art")} optionen={[{ wert: 'urlaub' as AntragArt, text: tx("Urlaub") }, { wert: 'konto' as AntragArt, text: tx("Vom Konto") }]} wert={art} setWert={setArt} />
+      <FreiArt wert={art === 'konto' ? 'konto' : 'urlaub'} setWert={setArt} />
       <div className="zwei">
         <div className="feld"><label htmlFor="von">{tx("Von")}</label><input id="von" className="eingabe" type="date" value={von} onChange={(e) => setVon(e.target.value)} /></div>
         <div className="feld"><label htmlFor="bis">{tx("Bis")}</label><input id="bis" className="eingabe" type="date" value={bis} min={von} onChange={(e) => setBis(e.target.value)} /></div>
@@ -260,13 +270,12 @@ export function Krank() {
 
 /** S1: Mehr */
 export function Mehr() {
-  const { d, ich, abmelden } = useDaten();
-  const ungelesen = d.mitteilungen.filter((m) => m.personId === ich?.id && !m.gelesen).length;
+  const { abmelden } = useDaten();
   const nav = useNavigate();
+  // Nur, was nicht schon auf Heute, Einteilung oder Anträge steht
   const gruppen = [
-    { titel: tx("Auf der Baustelle"), punkte: [{ text: tx("Kalender"), to: '/ma/woche' }, { text: tx("Stempeln vergessen melden"), to: '/ma/vergessen' }, { text: tx("Ausweis eines Kollegen eintragen"), to: '/ma/ausweis' }] },
-    { titel: tx("Für mich"), punkte: [{ text: tx("Mitteilungen"), to: '/ma/mitteilungen', zusatz: ungelesen ? `${ungelesen} neu` : undefined }, { text: tx("Betriebsurlaub"), to: '/ma/betriebsurlaub' }, { text: tx("Arbeitsbefreiung beantragen"), to: '/ma/arbeitsbefreiung' }] },
-    { titel: tx("Hilfe"), punkte: [{ text: tx("Hilfe"), to: '/hilfe' }, { text: tx("Häufige Fragen"), to: '/faq' }, { text: tx("Einführung ansehen"), to: '/intro' }, { text: tx("Datenschutz"), to: '/datenschutz' }] },
+    { titel: tx("Auf der Baustelle"), punkte: [{ text: tx("Ausweis eines Kollegen eintragen"), to: '/ma/ausweis' }] },
+    { titel: tx("Hilfe"), punkte: HILFE_PUNKTE() },
     { titel: tx("Sicherheit"), punkte: [{ text: tx("Passwort ändern"), to: '/ma/pin' }, { text: tx("Meine Geräte"), to: '/ma/geraete' }] },
   ];
   return (
@@ -277,6 +286,9 @@ export function Mehr() {
     </Seite>
   );
 }
+
+/** Hilfe (mit Fragen und Einführung) und Datenschutz – in allen Apps gleich */
+export const HILFE_PUNKTE = () => [{ text: tx("Hilfe"), to: '/hilfe' }, { text: tx("Datenschutz"), to: '/datenschutz' }];
 
 export function MehrListe({ gruppen }: { gruppen: { titel: string; punkte: { text: string; to: string; zusatz?: string }[] }[] }) {
   return (

@@ -846,5 +846,16 @@
  "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Copilul meu este bolnav și știu că am nevoie de un certificat medical din prima zi.",
  "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Sunt inapt de muncă și știu că am nevoie de certificat medical din ziua {0}.",
  "Noch nicht bestätigt: Ruf bitte {0} an.": "Încă neconfirmat: te rugăm să suni: {0}.",
- "Bestätigt nach Gespräch mit {0}": "Confirmat după convorbirea cu {0}"
+ "Bestätigt nach Gespräch mit {0}": "Confirmat după convorbirea cu {0}",
+ "Tage ansehen ›": "Vezi zilele ›",
+ "Betriebsurlaub {0}–{1}:": "Concediu colectiv {0}–{1}:",
+ "Bitte triff deine Auswahl ›": "Te rugăm să alegi ›",
+ "Auswahl gespeichert am {0}": "Alegere salvată pe {0}",
+ "Ansehen oder ändern ›": "Vezi sau modifică ›",
+ "{0}: Arbeitsende fehlt.": "{0}: lipsește sfârșitul lucrului.",
+ "Deine Meldung liegt beim Polier.": "Semnalarea ta este la maistru.",
+ "Jetzt als vergessen melden ›": "Semnalează acum ca uitat ›",
+ "Arbeitsende fehlt.": "Lipsește sfârșitul lucrului.",
+ "Arbeitsende fehlt": "Lipsește sfârșitul lucrului",
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Semnalează ora lipsă ca uitată. Maistrul o preia, apoi poți trimite ziua."
 }

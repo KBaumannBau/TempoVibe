@@ -846,5 +846,16 @@
  "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Mon enfant est malade, et je sais que j'ai besoin d'un certificat médical dès le 1er jour.",
  "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Je suis en incapacité de travail et je sais que j'ai besoin d'un arrêt de travail à partir du jour {0}.",
  "Noch nicht bestätigt: Ruf bitte {0} an.": "Pas encore confirmé : appelle {0}, s'il te plaît.",
- "Bestätigt nach Gespräch mit {0}": "Confirmé après l'appel avec {0}"
+ "Bestätigt nach Gespräch mit {0}": "Confirmé après l'appel avec {0}",
+ "Tage ansehen ›": "Voir les jours ›",
+ "Betriebsurlaub {0}–{1}:": "Fermeture de l'entreprise {0}–{1} :",
+ "Bitte triff deine Auswahl ›": "Fais ton choix, s'il te plaît ›",
+ "Auswahl gespeichert am {0}": "Choix enregistré le {0}",
+ "Ansehen oder ändern ›": "Voir ou modifier ›",
+ "{0}: Arbeitsende fehlt.": "{0} : la fin du travail manque.",
+ "Deine Meldung liegt beim Polier.": "Ton signalement est chez le chef de chantier.",
+ "Jetzt als vergessen melden ›": "Signaler l'oubli maintenant ›",
+ "Arbeitsende fehlt.": "La fin du travail manque.",
+ "Arbeitsende fehlt": "Fin du travail manquante",
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Signale l'heure manquante comme oubliée. Ton chef de chantier la reprend, ensuite tu peux envoyer la journée."
 }
