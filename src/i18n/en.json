@@ -833,5 +833,18 @@
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.": "After 6 hours of work a 30-minute break is required, after 9 hours 45 minutes. Any missing break is deducted automatically at the end of the day.",
  "Davon {0} Min. automatisch abgezogen (gesetzliche Pause)": "Of which {0} min. deducted automatically (statutory break)",
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.": "After 6 hours of work a 30-minute break is required, after 9 hours 45 minutes. That is why {0} min. were deducted automatically from your working time.",
- "gearbeitet {0}": "worked {0}"
+ "gearbeitet {0}": "worked {0}",
+ "Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.": "No number is saved for {0}. Please call anyway.",
+ "{0} anrufen": "Call {0}",
+ "Krankmeldung gesendet": "Sick report sent",
+ "Ruf bitte bis {0} Uhr {1} an.": "Please call {1} by {0}.",
+ "Ruf bitte sofort {0} an.": "Please call {0} right away.",
+ "Erst nach dem Gespräch ist deine Krankmeldung bestätigt.": "Your sick report is confirmed only after the call.",
+ "Du brauchst ab heute eine Krankschreibung": "You need a sick note from today",
+ "Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.": "After sending, call {1} by {0}. The sick report is confirmed only after the call.",
+ "Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.": "Your supervisor learns that you are off sick and until when, but not why. Colleagues only see “absent until {0}”.",
+ "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "My child is sick, and I know that I need a doctor's certificate from day 1.",
+ "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "I am unfit for work and know that I need a sick note from day {0}.",
+ "Noch nicht bestätigt: Ruf bitte {0} an.": "Not confirmed yet: please call {0}.",
+ "Bestätigt nach Gespräch mit {0}": "Confirmed after call with {0}"
 }

@@ -833,5 +833,18 @@
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.": "Après 6 heures de travail, 30 minutes de pause sont obligatoires, après 9 heures 45 minutes. La pause manquante est déduite automatiquement en fin de journée.",
  "Davon {0} Min. automatisch abgezogen (gesetzliche Pause)": "Dont {0} min. déduites automatiquement (pause légale)",
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.": "Après 6 heures de travail, 30 minutes de pause sont obligatoires, après 9 heures 45 minutes. C’est pourquoi {0} min. ont été déduites automatiquement de ton temps de travail.",
- "gearbeitet {0}": "travaillé {0}"
+ "gearbeitet {0}": "travaillé {0}",
+ "Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.": "Aucun numéro n'est enregistré pour {0}. Appelle quand même.",
+ "{0} anrufen": "Appeler {0}",
+ "Krankmeldung gesendet": "Déclaration de maladie envoyée",
+ "Ruf bitte bis {0} Uhr {1} an.": "Appelle {1} avant {0}, s'il te plaît.",
+ "Ruf bitte sofort {0} an.": "Appelle {0} tout de suite, s'il te plaît.",
+ "Erst nach dem Gespräch ist deine Krankmeldung bestätigt.": "Ta déclaration de maladie n'est confirmée qu'après l'appel.",
+ "Du brauchst ab heute eine Krankschreibung": "Tu as besoin d'un arrêt de travail dès aujourd'hui",
+ "Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.": "Après l'envoi, appelle {1} avant {0}. La déclaration n'est confirmée qu'après l'appel.",
+ "Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.": "Ton responsable apprend que tu es malade et jusqu'à quand, mais pas pourquoi. Les collègues voient seulement « absent jusqu'au {0} ».",
+ "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Mon enfant est malade, et je sais que j'ai besoin d'un certificat médical dès le 1er jour.",
+ "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Je suis en incapacité de travail et je sais que j'ai besoin d'un arrêt de travail à partir du jour {0}.",
+ "Noch nicht bestätigt: Ruf bitte {0} an.": "Pas encore confirmé : appelle {0}, s'il te plaît.",
+ "Bestätigt nach Gespräch mit {0}": "Confirmé après l'appel avec {0}"
 }

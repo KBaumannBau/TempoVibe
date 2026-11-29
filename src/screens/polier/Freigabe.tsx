@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Fueller, Seite, Zurueck } from '../../components/Rahmen';
 import { Auswahl, BaustelleWahl, Erledigt, Knopf, Weiter, ZuschlagInfo } from '../../components/Teile';
 import { useIch } from '../../domain/store';
+import { KrankAnrufe } from '../../components/Krank';
 import {
   baustellenVonPolier, bsName, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier, fristRueckmeldung, hinweiseTag, offeneKorrekturen, person, rechnung, stundenJeBaustelle, stundenTag, tageBeimPolier, voll, wartetAufPolier,
 } from '../../domain/sel';
@@ -63,6 +64,7 @@ export function PHeute() {
         </span>
         <Link to="/ma/heute" className="knopf rahmen mittel">Zum Stempeln</Link>
       </section>
+      <KrankAnrufe />
       <h2 className="h2">Zu tun</h2>
       <ul className="liste">
         {aufgaben.map((x) => (

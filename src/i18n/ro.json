@@ -833,5 +833,18 @@
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.": "După 6 ore de lucru sunt obligatorii 30 de minute de pauză, după 9 ore 45 de minute. Pauza lipsă se scade automat la sfârșitul zilei.",
  "Davon {0} Min. automatisch abgezogen (gesetzliche Pause)": "Din care {0} min. scăzute automat (pauză legală)",
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.": "După 6 ore de lucru sunt obligatorii 30 de minute de pauză, după 9 ore 45 de minute. De aceea s-au scăzut automat {0} min. din timpul tău de lucru.",
- "gearbeitet {0}": "lucrat {0}"
+ "gearbeitet {0}": "lucrat {0}",
+ "Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.": "Pentru {0} nu este salvat niciun număr. Sună totuși.",
+ "{0} anrufen": "Sună: {0}",
+ "Krankmeldung gesendet": "Anunțul de boală a fost trimis",
+ "Ruf bitte bis {0} Uhr {1} an.": "Te rugăm să suni până la ora {0}: {1}.",
+ "Ruf bitte sofort {0} an.": "Te rugăm să suni imediat: {0}.",
+ "Erst nach dem Gespräch ist deine Krankmeldung bestätigt.": "Anunțul tău de boală este confirmat abia după convorbire.",
+ "Du brauchst ab heute eine Krankschreibung": "Ai nevoie de certificat medical chiar de azi",
+ "Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.": "După trimitere, sună: {1}, până la ora {0}. Anunțul este confirmat abia după convorbire.",
+ "Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.": "Șeful tău află că ești bolnav și până când, dar nu și de ce. Colegii văd doar „absent până la {0}”.",
+ "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Copilul meu este bolnav și știu că am nevoie de un certificat medical din prima zi.",
+ "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Sunt inapt de muncă și știu că am nevoie de certificat medical din ziua {0}.",
+ "Noch nicht bestätigt: Ruf bitte {0} an.": "Încă neconfirmat: te rugăm să suni: {0}.",
+ "Bestätigt nach Gespräch mit {0}": "Confirmat după convorbirea cu {0}"
 }

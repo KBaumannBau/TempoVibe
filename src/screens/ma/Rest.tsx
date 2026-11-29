@@ -8,8 +8,8 @@ import { Auswahl, Erledigt, Knopf, Weiter } from '../../components/Teile';
 import { NeuesPasswort, PasswortFeld } from '../Zugang';
 import { passwortPasst } from '../../domain/zugang';
 import { useDaten, useIch } from '../../domain/store';
-import { abwesendBis, appRolle, bsLang, bsName, einteilungAm, kontoStand, person, rechnung, stundenTag, tagVon, urlaubRest, voll } from '../../domain/sel';
-import type { AntragArt, TagStatus } from '../../domain/types';
+import { KRANK_ANRUF_BIS, abwesendBis, appRolle, bsLang, bsName, einteilungAm, kontoStand, krankAnrufBei, krankUnbestaetigt, krankschreibungAb, person, rechnung, stundenTag, tagVon, urlaubRest, voll } from '../../domain/sel';
+import type { AntragArt, Person, TagStatus } from '../../domain/types';
 import { arbeitstage, ausKey, feiertag, istWerktag, kw, montagDerWoche, plusTage, sollFuer, stunden, tagLang, tm, vorzeichen, werktag, wtKurz } from '../../domain/zeit';
 import { anlassText } from './Extra';
 import { tx } from '../../i18n';
@@ -152,6 +152,11 @@ export function Antraege() {
               {x.ablehnGrund && <span className="klein">„{x.ablehnGrund}“</span>}
               {x.art === 'arbeitsbefreiung' && x.nachweis === 'fehlt' && <Link className="link" to={`/ma/nachweis/${x.id}`}>{tx("Nachweis fehlt: nachreichen ›")}</Link>}
               {x.art === 'arbeitsbefreiung' && x.nachweis === 'hochgeladen' && <span className="klein">{tx("Nachweis wird geprüft")}</span>}
+              {krankUnbestaetigt(x) && x.bis >= d.heute && <>
+                <span className="warn" style={{ fontSize: 14 }}>{tx("Noch nicht bestätigt: Ruf bitte {0} an.", voll(person(d, x.anrufBei!)))}</span>
+                <AnrufKnopf p={person(d, x.anrufBei!)} />
+              </>}
+              {x.art === 'krank' && x.gespraech && x.bis >= d.heute && <span className="klein">{tx("Bestätigt nach Gespräch mit {0}", voll(person(d, x.gespraech.von)))}</span>}
               {x.art === 'krank' && x.status === 'gemeldet' && x.bis >= d.heute && !x.rueckmeldung && <Link className="link" to={`/ma/krank/${x.id}`}>{tx("Wie geht es weiter? Bitte antworten ›")}</Link>}
             </span>
           </li>
@@ -199,29 +204,56 @@ export function Urlaub() {
   );
 }
 
-/** A3: Krank melden – Polier und Bauleitung sehen nur „abwesend bis“ */
+/** Anruf-Knopf zum Vorgesetzten (tel:-Link auf die hinterlegte Nummer) */
+export function AnrufKnopf({ p }: { p: Person }) {
+  if (!p.handy) return <span className="klein">{tx("Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.", voll(p))}</span>;
+  return <a className="knopf gruen" href={`tel:${p.handy.replace(/[^\d+]/g, '')}`}>{tx("{0} anrufen", voll(p))} · {p.handy}</a>;
+}
+
+/** A3: Krank melden – schnelle Vorab-Meldung, bestätigt erst nach dem Anruf beim direkten Vorgesetzten */
 export function Krank() {
-  const { d, a } = useIch();
-  const nav = useNavigate();
+  const { d, ich, a } = useIch();
   const [wer, setWer] = useState<'ich' | 'kind'>('ich');
   const [seit, setSeit] = useState(d.heute);
   const [bis, setBis] = useState(werktag(d.heute, 2));
+  const [ok, setOk] = useState(false);
+  const [gesendet, setGesendet] = useState(false);
+  const ab = krankschreibungAb(ich, wer);
+  const chef = (() => { const id = krankAnrufBei(d, ich.id, seit > d.heute ? seit : d.heute); return id ? person(d, id) : undefined; })();
+  const vorSieben = (() => { const j = new Date(); return seit > d.heute || `${String(j.getHours()).padStart(2, '0')}:${String(j.getMinutes()).padStart(2, '0')}` < KRANK_ANRUF_BIS; })();
+  if (gesendet) {
+    return (
+      <Seite titel={tx("Krankmeldung gesendet")} menue="antraege">
+        <Erledigt titel={tx("Krankmeldung gesendet")} />
+        {chef && <>
+          <div className="hinweis orange" role="alert"><strong>{vorSieben ? tx("Ruf bitte bis {0} Uhr {1} an.", KRANK_ANRUF_BIS, voll(chef)) : tx("Ruf bitte sofort {0} an.", voll(chef))}</strong> {tx("Erst nach dem Gespräch ist deine Krankmeldung bestätigt.")}</div>
+          <AnrufKnopf p={chef} />
+        </>}
+        <Fueller />
+        <Link to="/ma/antraege" className="knopf rahmen">{tx("Zu den Anträgen")}</Link>
+      </Seite>
+    );
+  }
   return (
     <Seite titel={tx("Krank melden")} menue="antraege">
       <Zurueck to="/ma/antraege">{tx("Anträge")}</Zurueck>
       <h1 className="h1">{tx("Krank melden")}</h1>
-      <Auswahl label={tx("Wer ist krank?")} optionen={[{ wert: 'ich' as const, text: tx("Ich") }, { wert: 'kind' as const, text: tx("Mein Kind") }]} wert={wer} setWert={setWer} />
+      <Auswahl label={tx("Wer ist krank?")} optionen={[{ wert: 'ich' as const, text: tx("Ich") }, { wert: 'kind' as const, text: tx("Mein Kind") }]} wert={wer} setWert={(w) => { setWer(w); setOk(false); }} />
       <div className="zwei">
         <div className="feld"><label htmlFor="seit">{tx("Seit")}</label><input id="seit" className="eingabe" type="date" value={seit} onChange={(e) => setSeit(e.target.value)} /></div>
         <div className="feld"><label htmlFor="kbis">{tx("Voraussichtlich bis")}</label><input id="kbis" className="eingabe" type="date" value={bis} min={seit} onChange={(e) => setBis(e.target.value)} /></div>
       </div>
       <section className="karte pad" aria-label={tx("Krankschreibung")}>
-        <span className="fett" style={{ fontSize: 16 }}>{wer === 'kind' ? tx("Bescheinigung ab dem 1. Tag") : tx("Krankschreibung ab dem 4. Tag")}</span>
+        <span className="fett" style={{ fontSize: 16 }}>{wer === 'kind' ? tx("Bescheinigung ab dem 1. Tag") : ab === 1 ? tx("Du brauchst ab heute eine Krankschreibung") : tx("Krankschreibung ab dem 4. Tag")}</span>
         <span className="unter">{tx("Wenn du eine hast, trag die Daten später hier ein. Die Lohnbuchhaltung ruft sie dann bei der Krankenkasse ab.")}</span>
       </section>
-      <p className="text">{tx("Polier und Bauleiter sehen nur „abwesend bis {0}“. Einen Grund erfährt niemand.", tm(bis))}</p>
+      {chef && <div className="hinweis blau">{tx("Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.", KRANK_ANRUF_BIS, voll(chef))}</div>}
+      <p className="text">{tx("Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.", tm(bis))}</p>
+      <label className="check" style={{ fontSize: 16 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> {' '}
+        {wer === 'kind' ? tx("Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.") : tx("Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.", ab)}
+      </label>
       <Fueller />
-      <Knopf onClick={() => { a.antragStellen({ art: 'krank', wer, von: seit, bis, tage: bis >= seit ? arbeitstage(seit, bis) : 1 }); nav('/ma/antraege'); }}>{tx("Krankmeldung senden")}</Knopf>
+      <Knopf gesperrt={!ok || bis < seit} onClick={() => { a.antragStellen({ art: 'krank', wer, von: seit, bis, tage: bis >= seit ? arbeitstage(seit, bis) : 1 }); setGesendet(true); }}>{tx("Krankmeldung senden")}</Knopf>
     </Seite>
   );
 }

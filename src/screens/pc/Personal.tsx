@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PcSeite, Pill, Pk, Reiter, h1, rollenText, useToast, zahlDe } from '../../components/Pc';
 import { useDaten } from '../../domain/store';
-import { kontoStand, nameKomma, person, urlaubRest, voll } from '../../domain/sel';
-import { arbeitstage, feiertage, istWerktag, monatPlus, monatVon, plusTage, sollFuer, tm, tmj, wtKurz } from '../../domain/zeit';
+import { ARBEITSBEGINN, KRANK_ANRUF_BIS, KRANK_PRUEFEN_AB, kontoStand, krankSpaet, krankUeberfaellig, krankUnbestaetigt, nameKomma, person, urlaubRest, voll } from '../../domain/sel';
+import { arbeitstage, feiertage, istWerktag, monatPlus, monatVon, plusTage, sollFuer, tm, tmj, uhr, wtKurz } from '../../domain/zeit';
 import type { Antrag, Daten, Gruppe, Person } from '../../domain/types';
 import { BRIEF_TAGE, einmalPasswort } from '../../domain/zugang';
 import { BriefInhalt } from '../Zugang';
+import { AuTag1Schalter } from '../../components/Krank';
 
 const GRUPPE: Record<Gruppe, string> = { gewerblich: 'Gewerblich (BRTV)', angestellt: 'Angestellt (RTV)', azubi: 'Auszubildend' };
 const ZUGANG: Record<Person['zugang'], { t: string; f: 'gruen' | 'orange' | 'rot' | undefined }> = {
@@ -144,6 +145,7 @@ function Detail({ p, d, a, zeige }: { p: Person; d: Daten; a: ReturnType<typeof 
             <dt>Funktion</dt><dd>{funktion(p)}</dd>
             <dt>Freigabe der Stunden</dt><dd>{freigabe}</dd>
           </dl>
+          <AuTag1Schalter p={p} />
           <label className="pc-feld"><span>Austritt am</span><input type="date" value={austritt} onChange={(e) => setAustritt(e.target.value)} /></label>
           {austritt && <span className="klein">Nach dem Austritt wird der App-Zugang automatisch gesperrt. Daten bleiben nach den Aufbewahrungsfristen erhalten.</span>}
           <fieldset className="pc-feld" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -329,6 +331,7 @@ export function PcAbwesenheiten() {
   const kpis = [
     { bez: 'Heute abwesend', wert: heuteWeg.length, sub: heuteWeg.map((x) => person(d, x.personId).nachname).join(', ') || 'niemand' },
     { bez: 'Krank gemeldet', wert: d.antraege.filter((x) => x.art === 'krank' && x.bis >= d.heute).length, sub: 'laufend oder angekündigt' },
+    { bez: 'Krank unbestätigt', wert: d.antraege.filter((x) => krankUnbestaetigt(x) && x.bis >= d.heute).length, sub: `Anruf beim Vorgesetzten fehlt, rot ab ${KRANK_PRUEFEN_AB}` },
     { bez: 'Nachweis fehlt', wert: d.antraege.filter((x) => x.nachweis === 'fehlt').length, sub: 'Krankschreibung oder Bescheinigung' },
     { bez: 'Anträge offen', wert: d.antraege.filter((x) => x.status === 'offen' || x.status === 'bauleitung_ok').length, sub: 'bei Oberbauleitung oder GL' },
   ];
@@ -349,9 +352,12 @@ export function PcAbwesenheiten() {
                 <td>{ART[x.art]}{x.art === 'krank' && x.wer === 'kind' ? ' (Kind)' : ''}{x.anlass ? <><br /><span className="klein">{x.anlass}</span></> : null}</td>
                 <td>{wtKurz(x.von)} {tm(x.von)} – {wtKurz(x.bis)} {tm(x.bis)}{x.von <= d.heute && x.bis >= d.heute && <><br /><Pill farbe="blau">heute abwesend</Pill></>}</td>
                 <td className="r">{x.tage}</td>
-                <td><Pill farbe={STATUS[x.status].f}>{STATUS[x.status].t}</Pill>{x.status === 'bauleitung_ok' && <><br /><Link className="link klein" to="/pc/gl">Antrag ansehen ›</Link></>}</td>
+                <td>{krankUeberfaellig(d, x) ? <Pill farbe="rot">unbestätigt seit {KRANK_PRUEFEN_AB}</Pill> : krankUnbestaetigt(x) ? <Pill farbe="orange">unbestätigt</Pill> : <Pill farbe={STATUS[x.status].f}>{STATUS[x.status].t}</Pill>}
+                  {krankUnbestaetigt(x) && <><br /><span className="klein">Anruf bei {voll(person(d, x.anrufBei!))} fehlt</span></>}
+                  {x.gespraech && <><br /><span className="klein">Gespräch: {voll(person(d, x.gespraech.von))}, {tm(x.gespraech.am.slice(0, 10))} {uhr(x.gespraech.am)}</span></>}
+                  {x.status === 'bauleitung_ok' && <><br /><Link className="link klein" to="/pc/gl">Antrag ansehen ›</Link></>}</td>
                 <td>{x.nachweis === 'fehlt' ? <Pill farbe="rot">fehlt</Pill> : x.nachweis === 'hochgeladen' ? <Pill farbe="orange">hochgeladen, prüfen</Pill> : x.nachweis === 'gesehen' ? <Pill farbe="gruen">gesehen</Pill> : '–'}{x.ersatz && <><br /><span className="klein">Wahl: {x.ersatz === 'urlaub' ? 'Urlaubstag' : x.ersatz === 'konto' ? 'vom Konto' : 'unbezahlt'}</span></>}{x.erinnert && <><br /><span className="klein">Erinnerung gesendet am {tmj(x.erinnert)}</span></>}</td>
-                <td><span className="klein">{x.quelle === 'hand' ? 'Büro (von Hand)' : x.quelle === 'polier' ? 'Polier' : 'App'}<br />{tm(x.gestellt.slice(0, 10))}</span></td>
+                <td><span className="klein">{x.quelle === 'hand' ? 'Büro (von Hand)' : x.quelle === 'polier' ? 'Polier' : 'App'}<br />{tm(x.gestellt.slice(0, 10))}{x.art === 'krank' ? ` ${uhr(x.gestellt)}` : ''}</span>{krankSpaet(x) && <><br /><Pill farbe="orange">spät gemeldet</Pill></>}</td>
                 <td><div className="pk-reihe">
                   {x.nachweis === 'hochgeladen' && <Pk klein farbe="blau" onClick={() => { a.nachweisGesehen(x.id); zeige('Nachweis als gesehen vermerkt.'); }}>Nachweis gesehen</Pk>}
                   {x.nachweis === 'fehlt' && !x.erinnert && <Pk klein onClick={() => { a.nachweisErinnern(x.id); zeige(`Erinnerung an ${voll(p)} gesendet.`); }}>Erinnern</Pk>}
@@ -364,7 +370,8 @@ export function PcAbwesenheiten() {
         </tbody>
       </table></div>
       <div className="pc-zwei">
-        <section className="pc-karte"><h2>Krankmeldung ohne Diagnose</h2><span className="text">Die App fragt keine Diagnose ab, und hier wird keine gespeichert. Bescheinigungen sieht nur das Büro. Polier und Bauleiter sehen nur „abwesend“ und bis wann.</span></section>
+        <section className="pc-karte"><h2>Krankmeldung ohne Diagnose</h2><span className="text">Die App fragt keine Diagnose ab, und hier wird keine gespeichert. Bescheinigungen sieht nur das Büro. Polier und Bauleiter erfahren, dass jemand krank gemeldet ist und bis wann, Kollegen sehen nur „abwesend“.</span></section>
+        <section className="pc-karte"><h2>Anruf beim Vorgesetzten</h2><span className="text">Die Meldung in der App ist eine Vorab-Meldung: Sie steht sofort in der Disposition. Danach ruft der Mitarbeiter bis {KRANK_ANRUF_BIS} Uhr seinen direkten Vorgesetzten an (Mitarbeiter → Polier, Polier → Bauleiter, Bauleiter → Oberbauleitung, Oberbauleitung → Geschäftsleitung). Erst mit „Gespräch geführt“ ist sie bestätigt. Ist sie um {KRANK_PRUEFEN_AB} Uhr des ersten Krankheitstags noch offen, wird sie rot. „Spät gemeldet“ heißt: nach Arbeitsbeginn ({ARBEITSBEGINN} Uhr) gesendet.</span></section>
         <section className="pc-karte"><h2>Automatisch weitergegeben</h2><span className="text">Jede Abwesenheit erscheint in der <Link className="link" to="/pc/disposition">Disposition</Link> und in der <Link className="link" to="/pc/stunden">Stundenübersicht</Link> (Export an die Lohnbuchhaltung: Krank K, Urlaub U, Arbeitsbefreiung S). Urlaubsanträge genehmigen Bauleiter und Geschäftsleitung, nicht das Büro.</span></section>
       </div>
     </PcSeite>
@@ -394,7 +401,7 @@ function HandEintrag({ onFertig }: { onFertig: (t?: string) => void }) {
       <span className="klein">Bitte keine Gesundheitsangaben und keine Diagnose eintragen. Nur, was für die Planung nötig ist.</span>
       {pid && art && !fehler.length && <div className="meldung blau">{voll(person(d, pid))}: {ART[art]} {tm(von)}–{tm(bis)}, {tage} Arbeitstage.</div>}
       <div className="pk-reihe"><Pk onClick={() => onFertig()}>Abbrechen</Pk><Pk farbe="blau" gesperrt={!!fehler.length} titel={fehler.join(', ')} onClick={() => {
-        a.abwesenheitEintragen({ personId: pid, art: art as Antrag['art'], von, bis, tage, notiz: notiz || undefined, nachweis: art === 'arbeitsbefreiung' || (art === 'krank' && tage > 3) ? 'fehlt' : undefined, quelle: 'hand' });
+        a.abwesenheitEintragen({ personId: pid, art: art as Antrag['art'], von, bis, tage, notiz: notiz || undefined, nachweis: art === 'arbeitsbefreiung' ? 'fehlt' : undefined, quelle: 'hand' });
         onFertig(`${voll(person(d, pid))}: ${ART[art]} eingetragen.`);
       }}>Abwesenheit eintragen</Pk></div>
     </section>

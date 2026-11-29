@@ -833,5 +833,18 @@
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.": "Po 6 godzinach pracy obowiązkowa jest 30-minutowa przerwa, po 9 godzinach 45 minut. Brakująca przerwa zostanie automatycznie odjęta na koniec dnia.",
  "Davon {0} Min. automatisch abgezogen (gesetzliche Pause)": "W tym {0} min. odjęte automatycznie (przerwa ustawowa)",
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.": "Po 6 godzinach pracy obowiązkowa jest 30-minutowa przerwa, po 9 godzinach 45 minut. Dlatego {0} min. zostało automatycznie odjęte od twojego czasu pracy.",
- "gearbeitet {0}": "przepracowano {0}"
+ "gearbeitet {0}": "przepracowano {0}",
+ "Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.": "Dla {0} nie zapisano numeru. Mimo to zadzwoń.",
+ "{0} anrufen": "Zadzwoń: {0}",
+ "Krankmeldung gesendet": "Zgłoszenie choroby wysłane",
+ "Ruf bitte bis {0} Uhr {1} an.": "Zadzwoń proszę do {1} do godziny {0}.",
+ "Ruf bitte sofort {0} an.": "Zadzwoń proszę od razu do {0}.",
+ "Erst nach dem Gespräch ist deine Krankmeldung bestätigt.": "Twoje zgłoszenie choroby jest potwierdzone dopiero po rozmowie.",
+ "Du brauchst ab heute eine Krankschreibung": "Potrzebujesz zwolnienia już od dziś",
+ "Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.": "Po wysłaniu zadzwoń do {1} do godziny {0}. Zgłoszenie jest potwierdzone dopiero po rozmowie.",
+ "Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.": "Twój przełożony dowie się, że jesteś chory i do kiedy, ale nie dlaczego. Koledzy widzą tylko „nieobecny do {0}”.",
+ "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Moje dziecko jest chore i wiem, że potrzebuję zaświadczenia od lekarza od 1. dnia.",
+ "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Jestem niezdolny do pracy i wiem, że potrzebuję zwolnienia od {0}. dnia.",
+ "Noch nicht bestätigt: Ruf bitte {0} an.": "Jeszcze niepotwierdzone: zadzwoń proszę do {0}.",
+ "Bestätigt nach Gespräch mit {0}": "Potwierdzone po rozmowie z: {0}"
 }

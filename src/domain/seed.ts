@@ -5,7 +5,7 @@
 import type { Daten, Person, Stempelung, StempelArt, Standort, Tag, ZuschlagEintrag } from './types';
 import { datumKey, istWerktag, isoAus, monatPlus, monatVon, montagDerWoche, plusTage, werktag } from './zeit';
 
-export const DATEN_VERSION = 6;
+export const DATEN_VERSION = 7;
 
 let nr = 1000;
 const person = (p: Partial<Person> & Pick<Person, 'id' | 'vorname' | 'nachname' | 'rolle'>): Person => ({
@@ -35,7 +35,7 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
 
   const personen: Person[] = [
     person({ id: 'stefan', vorname: 'Stefan', nachname: 'Brandl', rolle: 'facharbeiter', urlaubGenommen: 18, kontoStart: 52.3, kinder: ['03/2019'], eintritt: '2017-03-01' }),
-    person({ id: 'keller', vorname: 'Martin', nachname: 'Keller', rolle: 'polier', gruppe: 'angestellt', kontoStart: 71, eintritt: '2009-02-01' }),
+    person({ id: 'keller', vorname: 'Martin', nachname: 'Keller', rolle: 'polier', gruppe: 'angestellt', kontoStart: 71, eintritt: '2009-02-01', handy: '0151 5550 1101' }),
     person({ id: 'kern', vorname: 'Markus', nachname: 'Kern', rolle: 'vorarbeiter' }),
     person({ id: 'nowak', vorname: 'Andrzej', nachname: 'Nowak', rolle: 'facharbeiter' }),
     person({ id: 'maric', vorname: 'Tomislav', nachname: 'Marić', rolle: 'facharbeiter' }),
@@ -45,18 +45,18 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
     person({ id: 'wimmer', vorname: 'Jonas', nachname: 'Wimmer', rolle: 'facharbeiter', zugang: 'gesperrt' }),
     person({ id: 'aydin', vorname: 'Kemal', nachname: 'Aydın', rolle: 'facharbeiter' }),
     person({ id: 'berger', vorname: 'Lukas', nachname: 'Berger', rolle: 'facharbeiter' }),
-    person({ id: 'rieger', vorname: 'Thomas', nachname: 'Rieger', rolle: 'polier' }),
+    person({ id: 'rieger', vorname: 'Thomas', nachname: 'Rieger', rolle: 'polier', handy: '0151 5550 1102' }),
     person({ id: 'demir', vorname: 'Burak', nachname: 'Demir', rolle: 'facharbeiter' }),
     person({ id: 'hofmann', vorname: 'Sven', nachname: 'Hofmann', rolle: 'facharbeiter' }),
     person({ id: 'lehner', vorname: 'Marco', nachname: 'Lehner', rolle: 'facharbeiter' }),
-    person({ id: 'petrovic', vorname: 'Dragan', nachname: 'Petrović', rolle: 'facharbeiter' }),
-    person({ id: 'buerger', vorname: 'Willibald', nachname: 'Bürger', rolle: 'bauleitung', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 93, wochenStunden: 38 }),
+    person({ id: 'petrovic', vorname: 'Dragan', nachname: 'Petrović', rolle: 'facharbeiter', auAbTag1: true }),
+    person({ id: 'buerger', vorname: 'Willibald', nachname: 'Bürger', rolle: 'bauleitung', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 93, wochenStunden: 38, handy: '0151 5550 1201' }),
     person({ id: 'tobias', vorname: 'Tobias', nachname: 'Lechner', rolle: 'helfer', gruppe: 'azubi', unter18: true, kontoStart: 0, urlaubAnspruch: 30, eintritt: '2025-09-01' }),
     // Büro und Leitung (PC)
     person({ id: 'weber', vorname: 'Anna', nachname: 'Weber', rolle: 'buero', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 6, wochenStunden: 38 }),
-    person({ id: 'sgruber', vorname: 'Stefanie', nachname: 'Gruber', rolle: 'oberbauleitung', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 22.5 }),
+    person({ id: 'sgruber', vorname: 'Stefanie', nachname: 'Gruber', rolle: 'oberbauleitung', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 22.5, handy: '0151 5550 1301' }),
     person({ id: 'roth', vorname: 'Sabine', nachname: 'Roth', rolle: 'einkauf', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 4 }),
-    person({ id: 'gl', vorname: 'Geschäftsleitung', nachname: '', rolle: 'gl', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 0, email: 'gl@k-baumann.example' }),
+    person({ id: 'gl', vorname: 'Geschäftsleitung', nachname: '', rolle: 'gl', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 0, email: 'gl@k-baumann.example', handy: '08061 5550 100' }),
     person({ id: 'brunner', vorname: 'Thomas', nachname: 'Brunner', rolle: 'admin', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 0 }),
     // Personen der Nachunternehmer
     person({ id: 'horvat', vorname: 'Marko', nachname: 'Horvat', rolle: 'nu', firmaId: 'f2', stundensatz: 42, taetigkeit: 'Facharbeiter', kontoStart: 0, urlaubAnspruch: 0, persNr: 'NU-21',
@@ -296,6 +296,8 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
       { id: 'a6', personId: 'stefan', art: 'urlaub', von: urlaubStefan[0], bis: urlaubStefan[1], tage: 2, gestellt: isoAus(`${monatPlus(monat, -2)}-10`, '18:00'), status: 'genehmigt', glVon: 'gl' },
       { id: 'a7', personId: 'nowak', art: 'krank', wer: 'ich', von: krankNowak, bis: krankNowak, tage: 1, gestellt: isoAus(krankNowak, '06:02'), status: 'gemeldet', quelle: 'hand', notiz: 'telefonisch beim Polier' },
       { id: 'a8', personId: 'stefan', art: 'arbeitsbefreiung', anlass: 'umzug', von: werktag(heute, -14), bis: werktag(heute, -14), tage: 1, gestellt: isoAus(werktag(heute, -20), '19:00'), status: 'genehmigt', nachweis: 'fehlt', quelle: 'app' },
+      // heute: Krankmeldung nach Arbeitsbeginn, Anruf beim Polier noch nicht bestätigt
+      { id: 'a10', personId: 'lehner', art: 'krank', wer: 'ich', von: heute, bis: werktag(heute, 1), tage: 2, gestellt: isoAus(heute, '07:25'), status: 'gemeldet', quelle: 'app', anrufBei: 'rieger' },
       { id: 'a9', personId: 'keller', art: 'urlaub', von: werktag(heute, 25), bis: werktag(heute, 29), tage: 5, gestellt: isoAus(werktag(heute, -3), '18:00'), status: 'offen' },
     ],
     helfer: [

@@ -1,6 +1,6 @@
 // Lese-Funktionen auf den Daten. Sie ändern nichts.
 
-import type { Baustelle, Daten, Person, Rolle, Tag } from './types';
+import type { Antrag, Baustelle, Daten, Person, Rolle, Tag } from './types';
 import { plusTage, rechneTag, sollFuer, werktag } from './zeit';
 import { geltendeStunden } from './zuschlaege';
 import { tx } from '../i18n';
@@ -175,6 +175,75 @@ export function abwesendBis(d: Daten, personId: string, datum: string): string |
   );
   return a?.bis;
 }
+
+// ------------------------------------------------------------------ Krankmeldung
+
+/** Bis wann der Mitarbeiter seinen Vorgesetzten anrufen soll */
+export const KRANK_ANRUF_BIS = '07:00';
+/** Ab wann eine noch nicht bestätigte Krankmeldung im Büro auffällt (am ersten Krankheitstag) */
+export const KRANK_PRUEFEN_AB = '09:00';
+/** Arbeitsbeginn für „spät gemeldet“ (eine Baustelle hat noch keine eigene Arbeitszeit) */
+export const ARBEITSBEGINN = '07:00';
+
+/** Baustelle, nach der sich der Vorgesetzte richtet: Einteilung am Tag, sonst die eigene Polier-Baustelle, sonst die letzte Einteilung */
+function baustelleFuerKrank(d: Daten, p: Person, datum: string): Baustelle | undefined {
+  const e = einteilungAm(d, p.id, datum);
+  if (e) return e;
+  const eigene = d.baustellen.find((b) => b.polierId === p.id && !b.archiviert);
+  if (eigene) return eigene;
+  const letzte = d.einteilung.filter((x) => x.personId === p.id && x.datum <= datum).sort((a, b) => b.datum.localeCompare(a.datum))[0];
+  return baustelle(d, letzte?.baustelleId);
+}
+
+/**
+ * Direkter Vorgesetzter für die Krankmeldung, wie bei der Freigabe:
+ * Mitarbeiter → Polier der Baustelle (ohne Polier: Bauleiter) · Polier → Bauleiter · Bauleiter → Oberbauleitung · Oberbauleitung → Geschäftsleitung.
+ */
+export function vorgesetzter(d: Daten, personId: string, datum: string): string | undefined {
+  const p = person(d, personId);
+  if (!p || p.rolle === 'gl' || p.rolle === 'nu') return undefined;
+  const gl = d.personen.find((x) => x.rolle === 'gl')?.id;
+  if (p.id === d.oberbauleitungId) return gl;
+  if (p.rolle === 'bauleitung' || p.rolle === 'oberbauleitung' || p.rolle === 'buero' || p.rolle === 'einkauf' || p.rolle === 'admin') return d.oberbauleitungId;
+  const b = baustelleFuerKrank(d, p, datum);
+  if (!b) return d.oberbauleitungId;
+  if (b.polierId && b.polierId !== p.id) return b.polierId;
+  return b.bauleitungId && b.bauleitungId !== p.id ? b.bauleitungId : d.oberbauleitungId;
+}
+
+/** Wen der Mitarbeiter anruft: der direkte Vorgesetzte, ist der selbst abwesend, die nächste Stufe */
+export function krankAnrufBei(d: Daten, personId: string, datum: string): string | undefined {
+  let id = vorgesetzter(d, personId, datum);
+  for (let i = 0; id && i < 4 && abwesendBis(d, id, datum); i++) id = vorgesetzter(d, id, datum);
+  return id && id !== personId ? id : undefined;
+}
+
+/** Ab welchem Krankheitstag eine Krankschreibung nötig ist (Kind krank: Bescheinigung ab Tag 1) */
+export const krankschreibungAb = (p: Person, wer: Antrag['wer']) => (wer === 'kind' || p.auAbTag1 ? 1 : 4);
+/** Braucht diese Krankmeldung einen Nachweis? Gezählt werden Kalendertage (§ 5 EFZG), nicht Arbeitstage. */
+export const krankNachweisNoetig = (p: Person, wer: Antrag['wer'], von: string, bis: string) =>
+  Math.round((Date.parse(bis) - Date.parse(von)) / 86400000) + 1 >= krankschreibungAb(p, wer);
+
+/** Krankmeldung wartet noch auf „Gespräch geführt“. Alte Meldungen ohne anrufBei gelten als bestätigt. */
+export const krankUnbestaetigt = (a: Antrag) => a.art === 'krank' && !!a.anrufBei && !a.gespraech;
+
+const jetztHhmm = (jetzt: Date) => `${String(jetzt.getHours()).padStart(2, '0')}:${String(jetzt.getMinutes()).padStart(2, '0')}`;
+
+/** Unbestätigt und am ersten Krankheitstag schon nach 9:00 Uhr (oder später) */
+export function krankUeberfaellig(d: Daten, a: Antrag, jetzt = new Date()): boolean {
+  if (!krankUnbestaetigt(a)) return false;
+  return d.heute > a.von || (d.heute === a.von && jetztHhmm(jetzt) >= KRANK_PRUEFEN_AB);
+}
+
+/** Gemeldet erst nach Arbeitsbeginn des ersten Krankheitstags (nur Meldungen aus der App) */
+export function krankSpaet(a: Antrag): boolean {
+  if (a.art !== 'krank' || a.quelle === 'hand' || !a.anrufBei) return false;
+  const tag = a.gestellt.slice(0, 10);
+  return tag > a.von || (tag === a.von && a.gestellt.slice(11, 16) > ARBEITSBEGINN);
+}
+
+/** Unbestätigte Krankmeldungen, die dieser Vorgesetzte bestätigen soll */
+export const krankAnrufeFuer = (d: Daten, id: string) => d.antraege.filter((a) => krankUnbestaetigt(a) && a.anrufBei === id && a.bis >= d.heute);
 
 export function helferStunden(h: { von: string; bis: string; pauseMin: number }) {
   const [a, b] = [h.von, h.bis].map((x) => {

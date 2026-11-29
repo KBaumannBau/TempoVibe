@@ -833,5 +833,18 @@
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.": "Nakon 6 sati rada obavezna je pauza od 30 minuta, nakon 9 sati 45 minuta. Pauza koja nedostaje automatski se oduzima na kraju dana.",
  "Davon {0} Min. automatisch abgezogen (gesetzliche Pause)": "Od toga {0} min. automatski oduzeto (zakonska pauza)",
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.": "Nakon 6 sati rada obavezna je pauza od 30 minuta, nakon 9 sati 45 minuta. Zato je {0} min. automatski oduzeto od tvog radnog vremena.",
- "gearbeitet {0}": "odrađeno {0}"
+ "gearbeitet {0}": "odrađeno {0}",
+ "Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.": "Za {0} nije spremljen broj. Ipak nazovi.",
+ "{0} anrufen": "Nazovi: {0}",
+ "Krankmeldung gesendet": "Prijava bolovanja poslana",
+ "Ruf bitte bis {0} Uhr {1} an.": "Molimo nazovi {1} do {0} sati.",
+ "Ruf bitte sofort {0} an.": "Molimo odmah nazovi {0}.",
+ "Erst nach dem Gespräch ist deine Krankmeldung bestätigt.": "Tvoja prijava bolovanja potvrđena je tek nakon razgovora.",
+ "Du brauchst ab heute eine Krankschreibung": "Trebaš doznaku već od danas",
+ "Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.": "Nakon slanja nazovi {1} do {0} sati. Prijava je potvrđena tek nakon razgovora.",
+ "Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.": "Tvoj nadređeni saznaje da si na bolovanju i do kada, ali ne i zašto. Kolege vide samo „odsutan do {0}“.",
+ "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Moje dijete je bolesno i znam da trebam potvrdu liječnika od 1. dana.",
+ "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Nesposoban sam za rad i znam da trebam doznaku od {0}. dana.",
+ "Noch nicht bestätigt: Ruf bitte {0} an.": "Još nije potvrđeno: molimo nazovi {0}.",
+ "Bestätigt nach Gespräch mit {0}": "Potvrđeno nakon razgovora s: {0}"
 }

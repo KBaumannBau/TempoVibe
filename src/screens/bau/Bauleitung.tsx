@@ -14,6 +14,7 @@ import type { Antrag, Daten, Nachtrag, Tag } from '../../domain/types';
 import { artName, euro, euroAbw, stunden, tagLang, tm, uhr, werktag, wtKurz } from '../../domain/zeit';
 import { geltendeStunden, zuschlagArt } from '../../domain/zuschlaege';
 import { Demo, MehrListe } from '../ma/Rest';
+import { KrankAnrufe } from '../../components/Krank';
 import { StundenKarte } from '../polier/Kolonne';
 
 /** Anträge der eigenen Leute, die noch entschieden werden (nur zur Info, es entscheidet die Oberbauleitung) */
@@ -45,6 +46,7 @@ export function BHeute() {
         <span className="unter">{tagLang(d.heute)}</span>
         <h1 className="h1 gross">Servus {ich.vorname}</h1>
       </div>
+      <KrankAnrufe />
       {aufgaben.length === 0 ? <div className="hinweis gruen"><strong>Alles erledigt.</strong></div> : (
         <ul className="liste">
           {aufgaben.map((x) => (

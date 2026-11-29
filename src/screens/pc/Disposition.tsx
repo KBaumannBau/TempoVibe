@@ -6,7 +6,7 @@ import { Fragment, useEffect, useMemo, useState, type DragEvent, type ReactNode 
 import { Link } from 'react-router-dom';
 import { PcSeite, Pk, Reiter, useToast } from '../../components/Pc';
 import { useDaten } from '../../domain/store';
-import { abwesendBis, baustelle, person, voll } from '../../domain/sel';
+import { KRANK_PRUEFEN_AB, abwesendBis, baustelle, krankSpaet, krankUeberfaellig, krankUnbestaetigt, person, voll } from '../../domain/sel';
 import { ausKey, feiertag, kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, tageImMonat, tm, uhr, wtKurz } from '../../domain/zeit';
 import type { Daten, Person } from '../../domain/types';
 
@@ -59,7 +59,7 @@ const GRUPPEN_G = ['Bagger', 'Fahrzeuge', 'Geräte'];
 
 function abwesenheit(d: Daten, pid: string, t: string): string | undefined {
   const a = d.antraege.find((x) => x.personId === pid && x.von <= t && x.bis >= t && (x.status === 'gemeldet' || x.status === 'genehmigt' || x.status === 'bauleitung_ok'));
-  return a ? ABW[a.art] ?? 'abwesend' : undefined;
+  return a ? (krankUnbestaetigt(a) ? 'krank, unbestätigt' : ABW[a.art] ?? 'abwesend') : undefined;
 }
 const kurzName = (p: Person) => (p.nachname ? `${p.vorname[0]}. ${p.nachname}` : p.vorname);
 const initialen = (p: Person) => (p.nachname ? `${p.vorname[0]}${p.nachname[0]}` : p.vorname.slice(0, 2));
@@ -79,6 +79,7 @@ function PoolPille({ klasse = '', an, gesperrt, titel, onClick, zieh, children }
 export function PcDisposition() {
   const { d, a, ich } = useDaten();
   const darf = ich?.rolle === 'oberbauleitung' || ich?.rolle === 'bauleitung';
+  const krankOffen = d.antraege.filter((x) => krankUnbestaetigt(x) && x.bis >= d.heute);
   const [e, setE] = useState<Einst>(() => laden(ich?.rolle === 'bauleitung'));
   const setz = (p: Partial<Einst>) => setE((x) => ({ ...x, ...p }));
   useEffect(() => { try { localStorage.setItem(SPEICHER, JSON.stringify(e)); } catch { /* nur Komfort */ } }, [e]);
@@ -545,6 +546,12 @@ export function PcDisposition() {
         </div>
       </section>
 
+      {krankOffen.length > 0 && (
+        <div className={`meldung ${krankOffen.some((x) => krankUeberfaellig(d, x)) ? 'rot' : 'orange'}`} role="status">
+          <strong>{krankOffen.length === 1 ? '1 Krankmeldung' : `${krankOffen.length} Krankmeldungen`} noch unbestätigt</strong> (Vorab-Meldung aus der App, Anruf beim Vorgesetzten fehlt):{' '}
+          {krankOffen.map((x, i) => <span key={x.id}>{i ? ' · ' : ''}{voll(person(d, x.personId))} ab {tm(x.von)}, Anruf bei {voll(person(d, x.anrufBei!))}{krankUeberfaellig(d, x) ? `, unbestätigt seit ${KRANK_PRUEFEN_AB}` : ''}{krankSpaet(x) ? ', spät gemeldet' : ''}</span>)}
+        </div>
+      )}
       {konflikte.length > 0 && (
         <details className="meldung rot">
           <summary><strong>{konflikte.length} Konflikt{konflikte.length > 1 ? 'e' : ''}</strong> im Zeitraum (abwesend, aber eingeteilt oder NU-Unterlagen ungültig)</summary>

@@ -4,9 +4,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DATEN_VERSION, erzeugeDemo } from './seed';
-import { noetigeBauleitung, noetigePoliere, person, rechnung, voll } from './sel';
+import { appRolle, krankAnrufBei, krankNachweisNoetig, noetigeBauleitung, noetigePoliere, person, rechnung, voll } from './sel';
 import type { Antrag, Baustelle, Daten, HelferEintrag, Kosten4, KostenMonat, MehrBuchung, Nachtrag, Person, Rechnung, StempelArt, Stempelung, Tag, ZuschlagEintrag } from './types';
-import { artName, datumKey, isoAus, isoMitZone, plusTage, tm, uhr } from './zeit';
+import { artName, datumKey, isoAus, isoMitZone, plusTage, tm, tmj, uhr } from './zeit';
 
 const plusEinTag = (k: string) => plusTage(k, 1);
 
@@ -153,8 +153,22 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
       aendern((d) => {
         // Anträge gehen an die Oberbauleitung; stellt sie selbst einen, entscheidet die Geschäftsleitung
         const selbstObl = ich()!.id === d.oberbauleitungId && a.art !== 'krank';
-        d.antraege.push({ ...a, id: neueId('a'), personId: ich()!.id, gestellt: isoMitZone(new Date()), status: a.art === 'krank' ? 'gemeldet' : selbstObl ? 'bauleitung_ok' : 'offen' });
-        log(d, a.art === 'krank' ? 'Krankmeldung gesendet' : 'Antrag gestellt');
+        const neu: Antrag = { ...a, id: neueId('a'), personId: ich()!.id, gestellt: isoMitZone(new Date()), status: a.art === 'krank' ? 'gemeldet' : selbstObl ? 'bauleitung_ok' : 'offen' };
+        if (a.art === 'krank') {
+          // Vorab-Meldung: sofort in der Planung, bestätigt erst nach dem Anruf beim direkten Vorgesetzten
+          const p = person(d, neu.personId);
+          neu.quelle = 'app';
+          neu.anrufBei = krankAnrufBei(d, p.id, a.von > d.heute ? a.von : d.heute);
+          if (!neu.nachweis && krankNachweisNoetig(p, a.wer, a.von, a.bis)) neu.nachweis = 'fehlt';
+          if (neu.anrufBei) {
+            const ziel = person(d, neu.anrufBei);
+            const r = appRolle(d, ziel);
+            const link = r === 'polier' ? '/p/heute' : r === 'bauleitung' ? '/b/heute' : r === 'gl' ? '/pc/gl' : r === 'oberbauleitung' ? '/pc/obl' : '/pc/abwesenheiten';
+            mitteilung(d, ziel.id, 'Krankmeldung', `${voll(p)} hat sich krank gemeldet, abwesend bis ${tmj(a.bis)}. Nach dem Anruf bitte „Gespräch geführt“ bestätigen.`, link);
+          }
+        }
+        d.antraege.push(neu);
+        log(d, a.art === 'krank' ? `Krankmeldung gesendet${neu.anrufBei ? `, Anruf bei ${voll(person(d, neu.anrufBei))}` : ''}` : 'Antrag gestellt');
       });
     },
     /** Registrierungsbrief mit neuem Einmal-Passwort; ein älterer Brief wird damit ungültig */
@@ -405,9 +419,20 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
         const a = d.antraege.find((x) => x.id === id)!;
         a.rueckmeldung = r;
         if (r === 'weiter' && neuBis) {
-          d.antraege.push({ ...a, id: neueId('a'), von: plusEinTag(a.bis), bis: neuBis, gestellt: isoMitZone(new Date()), rueckmeldung: undefined, nachweis: 'fehlt' });
+          // Folgebescheinigung: kein neuer Anruf nötig
+          d.antraege.push({ ...a, id: neueId('a'), von: plusEinTag(a.bis), bis: neuBis, gestellt: isoMitZone(new Date()), rueckmeldung: undefined, nachweis: 'fehlt', anrufBei: undefined, gespraech: undefined });
         }
         log(d, r === 'gesund' ? 'Rückmeldung: wieder gesund' : `Folgebescheinigung bis ${neuBis}`);
+      });
+    },
+    /** Der Vorgesetzte hat mit dem Mitarbeiter telefoniert: Krankmeldung bestätigt */
+    gespraechGefuehrt(id: string) {
+      aendern((d) => {
+        const a = d.antraege.find((x) => x.id === id);
+        if (!a || a.gespraech) return;
+        a.gespraech = { von: ich()!.id, am: isoMitZone(new Date()) };
+        mitteilung(d, a.personId, 'Krankmeldung bestätigt', 'Dein Gespräch ist vermerkt. Gute Besserung!', '/ma/antraege');
+        log(d, `Krankmeldung bestätigt (Gespräch geführt): ${voll(person(d, a.personId))}`);
       });
     },
     betriebsurlaubWaehlen(personId: string, w: Daten['betriebsurlaub']['wahl'][string]) {
@@ -526,7 +551,9 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
     },
     abwesenheitEintragen(a: Omit<Antrag, 'id' | 'gestellt' | 'status'>) {
       aendern((d) => {
-        d.antraege.push({ ...a, id: neueId('a'), gestellt: isoMitZone(new Date()), status: a.art === 'krank' ? 'gemeldet' : 'genehmigt', quelle: 'hand' });
+        // von Hand (meist nach einem Telefonat): gilt als bestätigt
+        const nachweis = a.art === 'krank' && !a.nachweis && krankNachweisNoetig(person(d, a.personId), a.wer, a.von, a.bis) ? 'fehlt' : a.nachweis;
+        d.antraege.push({ ...a, nachweis, id: neueId('a'), gestellt: isoMitZone(new Date()), status: a.art === 'krank' ? 'gemeldet' : 'genehmigt', quelle: 'hand' });
         log(d, `Abwesenheit von Hand eingetragen: ${voll(person(d, a.personId))} (${a.art}, ${a.von}–${a.bis})`);
       });
     },

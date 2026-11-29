@@ -76,6 +76,18 @@ Fahrtkosten, Verpflegung und Wegezeit trägt der Mitarbeiter nicht ein. Die Lohn
 
 **Anträge.** Urlaub, Frei vom Konto und Arbeitsbefreiung gehen an die Oberbauleitung. Urlaub geht danach noch an die Geschäftsführung.
 
+**Krankmeldung.** Die Meldung in der App ist eine schnelle Vorab-Meldung, bestätigt wird sie erst nach einem Anruf.
+
+- Sie steht sofort in der Disposition, aber als „unbestätigt“. Vor dem Senden setzt der Mitarbeiter einen Pflicht-Haken („Ich bin arbeitsunfähig und weiß, dass ich ab dem 4. Tag (bzw. 1. Tag) eine Krankschreibung brauche“). Eine Diagnose wird nie abgefragt.
+- Danach ruft er bis 7:00 Uhr seinen direkten Vorgesetzten an (`krankAnrufBei` in `src/domain/sel.ts`, beim Senden in `anrufBei` gespeichert):
+  - Mitarbeiter und Vorarbeiter → Polier der Baustelle laut Einteilung, ohne Polier (z. B. Lager) → Bauleiter
+  - Polier → Bauleiter, Bauleiter und Büro → Oberbauleitung, Oberbauleitung → Geschäftsleitung
+  - Ist der Vorgesetzte selbst abwesend, geht es eine Stufe höher.
+- Der Vorgesetzte tippt „Gespräch geführt“ (`gespraechGefuehrt`). Erst dann ist die Meldung bestätigt (`gespraech`, mit Protokoll-Eintrag).
+- Im Büro: Ist die Meldung um 9:00 Uhr des ersten Krankheitstags noch offen, wird sie als „unbestätigt seit 9:00“ markiert. Wird sie nach Arbeitsbeginn (7:00 Uhr) gesendet, steht sie als „spät gemeldet“ da. Die Uhrzeiten stehen als Konstanten in `sel.ts`.
+- Meldungen ohne `anrufBei` gelten als bestätigt. Das betrifft alte Meldungen, Einträge von Hand und Folgebescheinigungen.
+- „Krankschreibung ab dem 1. Tag“ (`auAbTag1`, § 5 Abs. 1 Satz 3 EFZG) gilt je Person. Ändern dürfen es nur Oberbauleitung, Geschäftsleitung und Admin. Standard ist Tag 4, beim Kind Tag 1.
+
 **Zuschläge.** Die Zuschläge richten sich nach dem BRTV Bau. Jeder Info-Text sagt eindeutig, wann der Zuschlag bezahlt wird und wann nicht.
 
 **Onboarding.**

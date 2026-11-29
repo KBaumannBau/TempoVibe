@@ -53,6 +53,8 @@ export interface Person {
   mindestlohn?: Record<string, 'unterschrieben' | 'offen' | 'erinnert'>;
   /** Einführung in der App gesehen */
   introGesehen?: boolean;
+  /** Krankschreibung ab dem 1. Tag verlangt (§ 5 Abs. 1 Satz 3 EFZG), nur Oberbauleitung, GL und Admin ändern es */
+  auAbTag1?: boolean;
   /** gewählte Sprache der App (Standard Deutsch) */
   sprache?: 'de' | 'pl' | 'ro' | 'hr' | 'en' | 'fr' | 'it';
 }
@@ -229,6 +231,10 @@ export interface Antrag {
   notiz?: string;
   /** Krankmeldung: Rückmeldung vor dem Ende */
   rueckmeldung?: 'gesund' | 'weiter';
+  /** Krankmeldung aus der App: direkter Vorgesetzter, den der Mitarbeiter anrufen muss (beim Senden festgelegt) */
+  anrufBei?: string;
+  /** Krankmeldung: Gespräch geführt, bestätigt vom Vorgesetzten. Ohne anrufBei (alte Meldungen, von Hand) gilt sie als bestätigt. */
+  gespraech?: { von: string; am: string };
   /** Urlaub: zweite Stufe durch die Geschäftsleitung */
   glVon?: string;
 }

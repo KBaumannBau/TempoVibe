@@ -12,6 +12,7 @@ import { lohnPersonen, lohnZeile } from '../../domain/lohn';
 import type { Antrag, Daten, Person, Rolle, Tag } from '../../domain/types';
 import { mehrStand } from './Personal';
 import { nuWarnung } from './Disposition';
+import { AuTag1Liste, KrankAnrufePc } from '../../components/Krank';
 
 const ampel = (pct: number) => (pct > 100 ? { t: 'über Soll', f: 'rot' as const } : pct >= 80 ? { t: 'ab 80 %', f: 'orange' as const } : { t: 'im Rahmen', f: 'gruen' as const });
 
@@ -66,6 +67,7 @@ export function PcGl() {
   return (
     <PcSeite titel="Übersicht Geschäftsleitung" pfad={`Stand ${wtKurz(d.heute)}, ${tmj(d.heute)} · ${monatName(m)} läuft noch`}>
       {toast}
+      <KrankAnrufePc />
       <section className="pc-karte">
         <h2>Zu erledigen: Urlaubsanträge zur Genehmigung</h2>
         <span className="klein">Zweite Stufe: Die Oberbauleitung hat schon genehmigt und weitergegeben. Weg: Mitarbeiter → Oberbauleitung → Geschäftsleitung. Erst mit der Entscheidung hier ist der Urlaub genehmigt. Anträge der Oberbauleitung selbst kommen direkt hierher.</span>
@@ -301,6 +303,7 @@ export function PcPolier() {
   ];
   return (
     <PcSeite titel="Übersicht" pfad={`Polier › Übersicht · ${wtKurz(d.heute)}, ${tmj(d.heute)}`}>
+      <KrankAnrufePc />
       <div className="pc-raster">
         <Link to="/pc/polier/freigabe" className="kpi"><span className="bez">Zu prüfen</span><span className="wert">{offen}</span><span className="klein">Tage bei dir</span></Link>
         <div className="kpi"><span className="bez">Kolonne heute</span><span className="wert">{kolonne.length}</span><span className="klein">Personen auf {bs.length} Baustellen</span></div>
@@ -394,6 +397,7 @@ export function PcBl() {
   ];
   return (
     <PcSeite titel="Übersicht" pfad={`Bauleiter › Übersicht · Stand ${tmj(d.heute)} · ${bs.length} Baustellen`}>
+      <KrankAnrufePc />
       <section className="pc-karte">
         <h2>Heute zu tun</h2>
         <div className="tab-wrap"><table className="tabelle"><tbody>{todo.map((x) => <tr key={x.was}><td className="r" style={{ width: 50 }}><strong>{x.n}</strong></td><td>{x.was}<br /><span className="klein">{x.sub}</span></td><td><Pill farbe={x.n ? 'orange' : 'gruen'}>{x.n ? 'offen' : '✓ erledigt'}</Pill></td><td><Link className="link" to={x.to}>Bereich öffnen ›</Link></td></tr>)}</tbody></table></div>
@@ -504,6 +508,7 @@ export function PcObl() {
   const gruppen = [...new Set(tage.map((t) => t.personId))].map((id) => ({ titel: `${voll(person(d, id))} (${rollenText(person(d, id).rolle as Person['rolle'])})`, tage: tage.filter((t) => t.personId === id) }));
   return (
     <PcSeite titel="Tage der Bauleiter" pfad="Oberbauleitung › Freigabe der Tage von Bauleitern und Angestellten">
+      <KrankAnrufePc />
       <span className="klein">Bauleiter geben ihre eigenen Stunden nicht selbst frei. Sie senden sie an die Oberbauleitung. Nach deiner Freigabe übernimmt Personal / HR / Lohn.</span>
       <TagTabelle d={d} kind="obl" gruppen={gruppen} leer="Zurzeit liegt kein Tag bei der Oberbauleitung." />
       <section className="pc-karte">
@@ -511,6 +516,7 @@ export function PcObl() {
         <span className="klein">Alle Anträge kommen zu dir. Der eingeteilte Bauleiter sieht sie nur. Urlaub geht nach deiner Genehmigung an die Geschäftsleitung. Frei vom Konto entscheidest du endgültig. Arbeitsbefreiung genehmigst du unter Vorbehalt, das Büro prüft den Nachweis. Deine eigenen Anträge entscheidet die Geschäftsleitung.</span>
         <AntragTabelle liste={d.antraege.filter((x) => x.art !== 'krank' && x.art !== 'betriebsurlaub' && person(d, x.personId)?.rolle !== 'nu' && (x.status === 'offen' || !!x.oblVon))} entscheiden />
       </section>
+      <AuTag1Liste />
       <section className="pc-karte"><h2>Alle Baustellen</h2><BaustellenTabelle d={d} liste={d.baustellen.filter((b) => !b.archiviert)} /></section>
     </PcSeite>
   );

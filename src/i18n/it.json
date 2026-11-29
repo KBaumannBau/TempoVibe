@@ -833,5 +833,18 @@
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Fehlende Pause wird am Ende des Tages automatisch abgezogen.": "Dopo 6 ore di lavoro sono obbligatori 30 minuti di pausa, dopo 9 ore 45 minuti. La pausa mancante viene detratta automaticamente a fine giornata.",
  "Davon {0} Min. automatisch abgezogen (gesetzliche Pause)": "Di cui {0} min. detratti automaticamente (pausa obbligatoria)",
  "Ab 6 Stunden Arbeit sind 30 Minuten Pause Pflicht, ab 9 Stunden 45 Minuten. Deshalb wurden {0} Min. automatisch von deiner Arbeitszeit abgezogen.": "Dopo 6 ore di lavoro sono obbligatori 30 minuti di pausa, dopo 9 ore 45 minuti. Per questo {0} min. sono stati detratti automaticamente dal tuo orario di lavoro.",
- "gearbeitet {0}": "lavorato {0}"
+ "gearbeitet {0}": "lavorato {0}",
+ "Für {0} ist keine Nummer hinterlegt. Bitte ruf trotzdem an.": "Per {0} non è salvato nessun numero. Chiama comunque.",
+ "{0} anrufen": "Chiama {0}",
+ "Krankmeldung gesendet": "Comunicazione di malattia inviata",
+ "Ruf bitte bis {0} Uhr {1} an.": "Per favore chiama {1} entro le {0}.",
+ "Ruf bitte sofort {0} an.": "Per favore chiama subito {0}.",
+ "Erst nach dem Gespräch ist deine Krankmeldung bestätigt.": "La tua comunicazione di malattia è confermata solo dopo la telefonata.",
+ "Du brauchst ab heute eine Krankschreibung": "Ti serve un certificato medico già da oggi",
+ "Nach dem Senden rufst du bis {0} Uhr {1} an. Erst nach dem Gespräch ist die Krankmeldung bestätigt.": "Dopo l'invio chiama {1} entro le {0}. La comunicazione è confermata solo dopo la telefonata.",
+ "Dein Vorgesetzter erfährt, dass du krank gemeldet bist und bis wann, aber nicht warum. Kollegen sehen nur „abwesend bis {0}“.": "Il tuo responsabile sa che sei in malattia e fino a quando, ma non il motivo. I colleghi vedono solo «assente fino al {0}».",
+ "Mein Kind ist krank, und ich weiß, dass ich ab dem 1. Tag eine Bescheinigung vom Arzt brauche.": "Mio figlio è malato e so che mi serve un certificato medico dal 1° giorno.",
+ "Ich bin arbeitsunfähig und weiß, dass ich ab dem {0}. Tag eine Krankschreibung brauche.": "Sono inabile al lavoro e so che mi serve un certificato medico dal giorno {0}.",
+ "Noch nicht bestätigt: Ruf bitte {0} an.": "Non ancora confermato: per favore chiama {0}.",
+ "Bestätigt nach Gespräch mit {0}": "Confermato dopo la telefonata con {0}"
 }
