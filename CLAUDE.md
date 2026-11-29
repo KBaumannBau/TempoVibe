@@ -19,7 +19,17 @@ Die Demo hat **keinen Server**. Alle Daten liegen im Browser (localStorage `stun
 - Vite 7, React 19, React Router (HashRouter), TypeScript strict
 - `npm run dev` startet den Entwicklungsserver
 - `npm run build` führt `tsc -b` und `vite build` aus und muss fehlerfrei durchlaufen
-- Es gibt keine Testsuite. Änderungen werden im Browser durchgeklickt, zum Beispiel mit Playwright gegen `npx vite preview`.
+- Tests siehe Abschnitt „Tests“.
+
+## Tests
+
+- `npm run test:klick` baut die App und spielt die wichtigsten Abläufe mit Playwright durch (`tests/klick.spec.ts`). Abgedeckt sind: Stempeln mit Tagesabschluss und Pausenabzug, Korrektur und Freigabe, Urlaub, Krankmeldung, Stunden für andere und der Export ZEITERF.DAT.
+- Die Tests laufen im installierten Microsoft Edge (`channel: 'msedge'`), es wird kein Browser heruntergeladen. Der Deploy ruft sie nicht auf.
+- Die Uhr steht in den Tests fest auf Mi, 25.11.2026. Die Demo-Daten sind deshalb immer gleich. Der Export wird mit `tests/klick.spec.ts-snapshots/` verglichen.
+- Bei Umbauten ohne sichtbare Änderung zusätzlich den Bildvergleich laufen lassen. Die Bilder liegen außerhalb des Repos:
+  - `$env:BILDER_DIR='…'; npx playwright test -c playwright.bilder.config.ts --update-snapshots` legt vorher die Basis an.
+  - Danach dasselbe ohne `--update-snapshots`.
+- Vor jedem Commit: `npm run build` und `npm run test:klick` grün.
 
 ## Aufbau
 
