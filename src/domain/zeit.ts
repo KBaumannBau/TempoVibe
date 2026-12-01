@@ -344,3 +344,27 @@ export function tageImMonat(m: string): string[] {
 export function tmj(key: string): string {
   return `${tm(key)}${key.slice(0, 4)}`;
 }
+
+// ------------------------------------------------------------------ Uhrzeiten der Disposition
+
+/** „07:30“ → 450 */
+export const minVon = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+/** 450 → „07:30“ */
+export const hhmmVon = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+/** Arbeitstag laut Disposition, wenn keine Uhrzeit eingetragen ist (Mo–Do 7:00–16:00, Fr 7:00–13:30) */
+export const arbeitstagZeit = (key: string): [string, string] => (ausKey(key).getDay() === 5 ? ['07:00', '13:30'] : ['07:00', '16:00']);
+/** Bisheriges „½“: Vormittag und Nachmittag als feste Zeiten */
+export const HALB_ZEIT: Record<'vm' | 'nm', [string, string]> = { vm: ['07:00', '12:00'], nm: ['12:30', '16:00'] };
+/** Zeit eines Einsatzes in Minuten: Uhrzeit, sonst Hälfte, sonst ganzer Arbeitstag */
+export function einsatzMin(e: { datum: string; von?: string; bis?: string; haelfte?: 'vm' | 'nm' }): [number, number] {
+  if (e.von && e.bis) return [minVon(e.von), minVon(e.bis)];
+  const [v, b] = e.haelfte ? HALB_ZEIT[e.haelfte] : arbeitstagZeit(e.datum);
+  return [minVon(v), minVon(b)];
+}
+/** Anteil am Arbeitstag (für Personentage und disponierte Stunden): ganzer Tag 1, „½“ 0,5, Uhrzeit nach Dauer */
+export function einsatzAnteil(e: { datum: string; von?: string; bis?: string; haelfte?: 'vm' | 'nm' }): number {
+  if (!e.von || !e.bis) return e.haelfte ? 0.5 : 1;
+  const [v, b] = einsatzMin(e);
+  const [tv, tb] = arbeitstagZeit(e.datum).map(minVon);
+  return Math.min(1, Math.round(((b - v) / (tb - tv)) * 4) / 4);
+}

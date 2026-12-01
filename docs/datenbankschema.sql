@@ -634,6 +634,36 @@ CREATE TABLE se.einteilung (
   loeschen_am    date NOT NULL                     -- 2 Jahre
 );
 
+-- VORSCHLAG (Zeitstrahl in der Disposition, Prototyp 11/2026), noch nicht abgestimmt:
+-- Einsätze mit Uhrzeit, mehrere Einsätze je Tag, Termine ohne Baustellenwechsel.
+-- Ohne Uhrzeit gilt wie bisher der ganze Tag bzw. die Hälfte (VM 07:00–12:00, NM 12:30–16:00).
+--
+-- ALTER TABLE se.einteilung
+--   ADD COLUMN von time,                              -- NULL = ganzer Tag bzw. Hälfte
+--   ADD COLUMN bis time,
+--   ADD CONSTRAINT einteilung_zeit_ck CHECK ((von IS NULL) = (bis IS NULL) AND (von IS NULL OR von < bis)),
+--   DROP CONSTRAINT einteilung_person_id_datum_haelfte_key;  -- mehrere Einsätze je Tag (Baustellenwechsel)
+-- CREATE INDEX einteilung_person_datum_ix ON se.einteilung (person_id, datum);
+-- -- Überschneidungen sind erlaubt, die Disposition zeigt sie als Konflikt an.
+--
+-- CREATE TYPE se.termin_art AS ENUM ('schulung', 'unterweisung', 'arzt', 'werkstatt', 'betonage', 'sonstiges');
+-- CREATE TABLE se.termin (
+--   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   person_id      uuid NOT NULL REFERENCES se.person(id),
+--   datum          date NOT NULL,
+--   art            se.termin_art NOT NULL,
+--   von            time NOT NULL,
+--   bis            time NOT NULL CHECK (bis > von),
+--   text           text,                             -- sieht der Mitarbeiter in der App (keine Diagnosen)
+--   baustelle_id   uuid REFERENCES se.baustelle(id), -- z. B. Betonage auf einer Baustelle
+--   geaendert_von  uuid REFERENCES se.person(id),
+--   geaendert_am   timestamptz NOT NULL DEFAULT now(),
+--   gesendet_am    timestamptz,                      -- NULL = noch nicht an den Mitarbeiter gesendet
+--   loeschen_am    date NOT NULL                     -- 2 Jahre, wie Einteilung
+-- );
+--
+-- ALTER TABLE se.person ADD COLUMN berufsschule smallint[];  -- Azubi: Wochentage (1 = Mo … 5 = Fr)
+
 -- Helfer und Lohnleister ohne App laut Disposition (Vorschlag für den Polier)
 CREATE TABLE se.helfer_dispo (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),

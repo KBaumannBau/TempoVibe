@@ -7,18 +7,19 @@ import { useDaten } from '../../domain/store';
 import {
   antraegeFuerBauleitung, baustelle, baustelleVonTag, bsLang, bsName, einteilungAm, fristRueckmeldung, helferStunden, hinweiseTag, kontoStand, nameKomma, offeneHelferBauleitung, offeneKorrekturen, offeneWidersprueche, ohneHandyHeute, person, rechnung, stundenIstBaustelle, tageBeiBauleitung, tageBeimPolier, urlaubRest, voll, vorschlaegeFuerBauleitung, vorschlaegeFuerPolier,
 } from '../../domain/sel';
-import { artName, monatName, monatVon, plusTage, tm, tmj, uhr, wtKurz } from '../../domain/zeit';
+import { artName, einsatzAnteil, monatName, monatVon, plusTage, tm, tmj, uhr, wtKurz } from '../../domain/zeit';
 import { lohnPersonen, lohnZeile } from '../../domain/lohn';
 import type { Antrag, Daten, Person, Rolle, Tag } from '../../domain/types';
 import { mehrStand } from './Personal';
 import { nuWarnung } from './Disposition';
+import { Zeitstrahl } from './Zeitstrahl';
 import { AuTag1Liste, KrankAnrufePc } from '../../components/Krank';
 
 const ampel = (pct: number) => (pct > 100 ? { t: 'über Soll', f: 'rot' as const } : pct >= 80 ? { t: 'ab 80 %', f: 'orange' as const } : { t: 'im Rahmen', f: 'gruen' as const });
 
 function disponiert(d: Daten, bid: string) {
   let h = 0;
-  for (const e of d.einteilung) if (e.baustelleId === bid && e.datum > d.heute && e.datum <= plusTage(d.heute, 10)) { const p = person(d, e.personId); if (p.gruppe !== 'angestellt' && p.rolle !== 'nu') h += (p.sollMoDo) * (e.haelfte ? 0.5 : 1); }
+  for (const e of d.einteilung) if (e.baustelleId === bid && e.datum > d.heute && e.datum <= plusTage(d.heute, 10)) { const p = person(d, e.personId); if (p.gruppe !== 'angestellt' && p.rolle !== 'nu') h += (p.sollMoDo) * einsatzAnteil(e); }
   return h;
 }
 
@@ -332,14 +333,21 @@ export function PcPolierEinteilung() {
   const [toast, zeige] = useToast();
   const bs = d.baustellen.filter((b) => b.polierId === ich!.id && !b.archiviert);
   const tage = [0, 1, 2, 3, 4].map((i) => plusTage(d.heute, i)).filter((k) => !['Sa', 'So'].includes(wtKurz(k)));
+  // Zeitstrahl (nur lesen): alle, die in den nächsten Tagen auf meinen Baustellen eingeteilt sind
+  const [zoom, setZoom] = useState<string>();
+  const tageZs = Array.from({ length: 10 }, (_, i) => plusTage(d.heute, i)).filter((k) => !['Sa', 'So'].includes(wtKurz(k))).slice(0, 5);
+  const kolonneZs = [...new Set(d.einteilung.filter((e) => tageZs.includes(e.datum) && bs.some((b) => b.id === e.baustelleId)).map((e) => e.personId))]
+    .map((id) => person(d, id)).filter((p) => p.rolle !== 'nu').sort((x, y) => Number(y.rolle === 'polier') - Number(x.rolle === 'polier') || voll(x).localeCompare(voll(y), 'de'));
+
   return (
     <PcSeite titel="Einteilung" pfad="Polier › Einteilung · nur lesen, die Disposition macht Bauleitung bzw. Oberbauleitung">
       {toast}
+      {kolonneZs.length > 0 && <div className="polier-zs"><Zeitstrahl gruppen={[{ key: 'meine', titel: '', personen: kolonneZs }]} tage={tageZs} baustellen={[]} schreibt={false} darfBs={() => false} zeige={zeige} zoom={zoom} setZoom={setZoom} kompakt={kolonneZs.length >= 15} /></div>}
       {bs.map((b) => (
         <section key={b.id} className="pc-karte">
           <h2>{bsLang(b)}</h2>
           <div className="tab-wrap"><table className="tabelle"><thead><tr><th>Tag</th><th>Personen</th><th>Geräte</th></tr></thead><tbody>
-            {tage.map((k) => <tr key={k}><td>{wtKurz(k)} {tm(k)}</td><td>{d.einteilung.filter((e) => e.baustelleId === b.id && e.datum === k).map((e) => { const p = person(d, e.personId); const w = nuWarnung(d, p); return <span key={p.id + (e.haelfte ?? '')} className={`dispo-pill${p.rolle === 'nu' ? ' nu' : ''}${w ? ' warn' : ''}`} title={w} style={{ paddingRight: 9 }}>{w ? '! ' : ''}{voll(p)}{e.haelfte ? ` · ${e.haelfte.toUpperCase()}` : ''}</span>; })}</td><td>{d.geraeteEinteilung.filter((e) => e.baustelleId === b.id && e.datum === k).map((e) => <span key={e.geraetId} className="dispo-pill geraet" style={{ paddingRight: 9 }}>{d.geraetePool.find((g) => g.id === e.geraetId)?.name}</span>)}</td></tr>)}
+            {tage.map((k) => <tr key={k}><td>{wtKurz(k)} {tm(k)}</td><td>{d.einteilung.filter((e) => e.baustelleId === b.id && e.datum === k).map((e) => { const p = person(d, e.personId); const w = nuWarnung(d, p); return <span key={p.id + (e.haelfte ?? '') + (e.von ?? '')} className={`dispo-pill${p.rolle === 'nu' ? ' nu' : ''}${w ? ' warn' : ''}`} title={w} style={{ paddingRight: 9 }}>{w ? '! ' : ''}{voll(p)}{e.von ? <span className="zeit"> · {e.von}–{e.bis}</span> : e.haelfte ? ` · ${e.haelfte.toUpperCase()}` : ''}</span>; })}</td><td>{d.geraeteEinteilung.filter((e) => e.baustelleId === b.id && e.datum === k).map((e) => <span key={e.geraetId} className="dispo-pill geraet" style={{ paddingRight: 9 }}>{d.geraetePool.find((g) => g.id === e.geraetId)?.name}</span>)}</td></tr>)}
           </tbody></table></div>
         </section>
       ))}

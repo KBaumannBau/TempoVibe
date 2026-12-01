@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DATEN_VERSION, erzeugeDemo } from './seed';
 import { appRolle, krankAnrufBei, krankNachweisNoetig, noetigeBauleitung, noetigePoliere, person, rechnung, voll } from './sel';
-import type { Antrag, Baustelle, Daten, HelferEintrag, Kosten4, KostenMonat, MehrBuchung, Nachtrag, Person, Rechnung, StempelArt, Stempelung, Tag, ZuschlagEintrag } from './types';
+import type { Antrag, Baustelle, Daten, Einteilung, HelferEintrag, Kosten4, KostenMonat, MehrBuchung, Nachtrag, Person, Rechnung, StempelArt, Stempelung, Tag, Termin, ZuschlagEintrag } from './types';
 import { artName, datumKey, isoAus, isoMitZone, plusTage, tm, tmj, uhr } from './zeit';
 
 const plusEinTag = (k: string) => plusTage(k, 1);
@@ -621,6 +621,36 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
         if (baustelleId) d.einteilung.push({ personId, datum, baustelleId, haelfte, geaendert: true });
       });
     },
+    /** Alle Einsätze einer Person an einem Tag ersetzen (Zeitstrahl). Unveränderte Einsätze behalten ihren Stand. */
+    einteilungSetzen(personId: string, datum: string, liste: Pick<Einteilung, 'baustelleId' | 'haelfte' | 'von' | 'bis'>[]) {
+      aendern((d) => {
+        const alt = d.einteilung.filter((e) => e.personId === personId && e.datum === datum);
+        const gleich = (x: Pick<Einteilung, 'baustelleId' | 'haelfte' | 'von' | 'bis'>, y: Pick<Einteilung, 'baustelleId' | 'haelfte' | 'von' | 'bis'>) =>
+          x.baustelleId === y.baustelleId && (x.haelfte ?? '') === (y.haelfte ?? '') && (x.von ?? '') === (y.von ?? '') && (x.bis ?? '') === (y.bis ?? '');
+        d.einteilung = d.einteilung.filter((e) => !(e.personId === personId && e.datum === datum));
+        for (const n of liste) {
+          const war = alt.find((x) => gleich(x, n));
+          d.einteilung.push({ personId, datum, baustelleId: n.baustelleId, ...(n.haelfte ? { haelfte: n.haelfte } : {}), ...(n.von && n.bis ? { von: n.von, bis: n.bis } : {}), geaendert: war ? war.geaendert : true });
+        }
+        // auch das Herausnehmen ist eine Änderung, die gesendet werden muss
+        if (alt.some((x) => !liste.some((n) => gleich(x, n))) && !(d.dispoEntfernt ??= []).includes(personId)) d.dispoEntfernt.push(personId);
+      });
+    },
+    terminSpeichern(t: Omit<Termin, 'id' | 'geaendert'> & { id?: string }) {
+      aendern((d) => {
+        d.termine ??= [];
+        const neu: Termin = { ...t, id: t.id ?? neueId('tm'), geaendert: true };
+        const i = d.termine.findIndex((x) => x.id === neu.id);
+        if (i >= 0) d.termine[i] = neu; else d.termine.push(neu);
+      });
+    },
+    terminLoeschen(id: string) {
+      aendern((d) => {
+        const t = d.termine.find((x) => x.id === id);
+        d.termine = d.termine.filter((x) => x.id !== id);
+        if (t && !(d.dispoEntfernt ??= []).includes(t.personId)) d.dispoEntfernt.push(t.personId);
+      });
+    },
     geraetEinteilen(geraetId: string, datum: string, baustelleId: string | null) {
       aendern((d) => {
         d.geraeteEinteilung = d.geraeteEinteilung.filter((e) => !(e.geraetId === geraetId && e.datum === datum));
@@ -629,8 +659,10 @@ function erzeugeAktionen(aendern: (fn: (d: Daten) => void) => void, ich: () => P
     },
     dispoSenden() {
       aendern((d) => {
-        const betroffen = new Set(d.einteilung.filter((e) => e.geaendert).map((e) => e.personId));
+        const betroffen = new Set([...d.einteilung.filter((e) => e.geaendert).map((e) => e.personId), ...(d.termine ?? []).filter((t) => t.geaendert).map((t) => t.personId), ...(d.dispoEntfernt ?? [])]);
         for (const e of d.einteilung) e.geaendert = undefined;
+        for (const t of d.termine ?? []) t.geaendert = undefined;
+        d.dispoEntfernt = [];
         for (const id of betroffen) d.mitteilungen.push({ id: neueId('mt'), personId: id, zeit: isoMitZone(new Date()), titel: 'Einteilung geändert', text: 'Deine Einteilung hat sich geändert. Bitte ansehen.', link: '/ma/einteilung' });
         log(d, `Disposition gesendet (${betroffen.size} Personen benachrichtigt)`);
       });

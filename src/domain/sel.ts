@@ -1,7 +1,7 @@
 // Lese-Funktionen auf den Daten. Sie ändern nichts.
 
-import type { Antrag, Baustelle, Daten, Person, Rolle, Tag } from './types';
-import { plusTage, rechneTag, sollFuer, werktag } from './zeit';
+import type { Antrag, Baustelle, Daten, Einteilung, Person, Rolle, Tag, Termin, TerminArt } from './types';
+import { ausKey, einsatzMin, minVon, plusTage, rechneTag, sollFuer, werktag } from './zeit';
 import { tx } from '../i18n';
 
 export const person = (d: Daten, id: string): Person => d.personen.find((p) => p.id === id)!;
@@ -23,10 +23,92 @@ export const appRolle = (d: Daten, p: Person): Rolle => (vorarbeiterAlsPolier(d,
 export const hatZuschlaege = (p: Person) => p.gruppe === 'gewerblich' && p.rolle !== 'polier';
 export const hatOrtung = (p: Person) => p.gruppe !== 'angestellt';
 
-export function einteilungAm(d: Daten, personId: string, datum: string) {
-  const e = d.einteilung.find((x) => x.personId === personId && x.datum === datum);
-  return e ? baustelle(d, e.baustelleId) : undefined;
+/** Einsätze einer Person an einem Tag, nach Uhrzeit sortiert */
+export const einsaetzeAm = (d: Daten, personId: string, datum: string): Einteilung[] =>
+  d.einteilung.filter((x) => x.personId === personId && x.datum === datum).sort((x, y) => einsatzMin(x)[0] - einsatzMin(y)[0]);
+
+/**
+ * Baustelle laut Einteilung. Mit Uhrzeit (HH:MM): der Einsatz, der zu der Zeit läuft,
+ * sonst der nächste danach, sonst der letzte. Ohne Uhrzeit: der erste des Tages.
+ */
+export function einteilungAm(d: Daten, personId: string, datum: string, hhmm?: string) {
+  const l = einsaetzeAm(d, personId, datum);
+  if (!l.length) return undefined;
+  let e = l[0];
+  if (hhmm && l.length > 1) {
+    const m = minVon(hhmm);
+    e = l.find((x) => einsatzMin(x)[1] > m) ?? l[l.length - 1];
+  }
+  return baustelle(d, e.baustelleId);
 }
+
+/** Termine einer Person an einem Tag, nach Uhrzeit sortiert */
+export const termineAm = (d: Daten, personId: string, datum: string): Termin[] =>
+  (d.termine ?? []).filter((x) => x.personId === personId && x.datum === datum).sort((x, y) => x.von.localeCompare(y.von));
+
+export const TERMIN_ARTEN: TerminArt[] = ['schulung', 'unterweisung', 'arzt', 'werkstatt', 'betonage', 'sonstiges'];
+/** Bezeichnung der Terminart (übersetzt für die Apps) */
+export function terminArtText(art: TerminArt): string {
+  return { schulung: tx('Schulung'), unterweisung: tx('Unterweisung'), arzt: tx('Arzt / Vorsorge'), werkstatt: tx('Werkstatt / TÜV'), betonage: tx('Betonage'), sonstiges: tx('Sonstiges') }[art];
+}
+
+/**
+ * Farben der Disposition nach ART (nicht je Baustelle): alle Baustellen gleich, dazu Krank, Urlaub,
+ * Fortbildung/Schule, übrige Termine und Feiertag. Jede Art ist zusätzlich an Text oder Kürzel erkennbar.
+ */
+export type DispoArt = 'baustelle' | 'krank' | 'urlaub' | 'schule' | 'termin' | 'feiertag';
+export const ART_FARBE: Record<DispoArt, string> = {
+  baustelle: '#1565c0', krank: '#c2410c', urlaub: '#2e7d32', schule: '#6a1b9a', termin: '#546e7a', feiertag: '#8a959e',
+};
+export const ART_TEXT: Record<DispoArt, string> = {
+  baustelle: 'Baustelle', krank: 'Krank', urlaub: 'Urlaub / frei / Arzt', schule: 'Fortbildung / Schule', termin: 'Termin', feiertag: 'Feiertag',
+};
+/** Art einer Abwesenheit (Text aus abwesenheitAm) */
+export function abwArt(text: string): DispoArt {
+  if (text.startsWith('krank')) return 'krank';
+  if (text === 'Berufsschule') return 'schule';
+  if (text.startsWith('Feiertag')) return 'feiertag';
+  return 'urlaub'; // Urlaub, Betriebsurlaub, frei (Konto), Arbeitsbefreiung
+}
+/** Kürzel einer Abwesenheit für schmale Felder (Monat) */
+export function abwKurz(text: string): string {
+  return ({ Urlaub: 'U', Betriebsurlaub: 'BU', 'frei (Konto)': 'FK', Arbeitsbefreiung: 'AB', krank: 'K', 'krank, unbestätigt': 'K?', Berufsschule: 'BS' } as Record<string, string>)[text] ?? (text.startsWith('Feiertag') ? 'FT' : text.slice(0, 2));
+}
+/** Schulung und Unterweisung zählen als Fortbildung, Arzt/Vorsorge als Abwesenheit (wie Arbeitsbefreiung), die übrigen als „Termin“ */
+export const terminFarbArt = (art: TerminArt): DispoArt => (art === 'schulung' || art === 'unterweisung' ? 'schule' : art === 'arzt' ? 'urlaub' : 'termin');
+/** Termine, die in der Disposition als Abwesenheit gelten (Person ist in der Zeit weg) */
+export const terminIstAbwesenheit = (art: TerminArt) => art === 'arzt';
+
+/** Abwesenheit an einem Tag für die Disposition (Urlaub, krank, Berufsschule, Betriebsurlaub …) */
+export function abwesenheitAm(d: Daten, personId: string, datum: string): string | undefined {
+  const a = d.antraege.find((x) => x.personId === personId && x.von <= datum && x.bis >= datum && (x.status === 'gemeldet' || x.status === 'genehmigt' || x.status === 'bauleitung_ok'));
+  if (a) {
+    if (krankUnbestaetigt(a)) return 'krank, unbestätigt';
+    return ({ urlaub: 'Urlaub', krank: 'krank', konto: 'frei (Konto)', arbeitsbefreiung: 'Arbeitsbefreiung', betriebsurlaub: 'Betriebsurlaub' } as Record<string, string>)[a.art] ?? 'abwesend';
+  }
+  const bu = d.betriebsurlaub;
+  if (bu?.festgelegt && bu.von <= datum && bu.bis >= datum) return 'Betriebsurlaub';
+  const p = d.personen.find((x) => x.id === personId);
+  if (p?.berufsschule?.includes(ausKey(datum).getDay())) return 'Berufsschule';
+  return undefined;
+}
+
+/** Überschneidungen von Uhrzeiten an einem Tag (Einsätze untereinander und mit Terminen).
+ *  Eine Betonage auf derselben Baustelle ist kein Konflikt. Liefert die Schlüssel der betroffenen Einträge. */
+export function ueberschneidungen(d: Daten, personId: string, datum: string): Set<string> {
+  const l = [
+    ...einsaetzeAm(d, personId, datum).map((e) => ({ k: einsatzKey(e), b: e.baustelleId as string | undefined, t: false, m: einsatzMin(e) })),
+    ...termineAm(d, personId, datum).map((t) => ({ k: t.id, b: t.baustelleId, t: true, m: [minVon(t.von), minVon(t.bis)] as [number, number] })),
+  ];
+  const r = new Set<string>();
+  for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+    const x = l[i], y = l[j];
+    if (x.m[0] < y.m[1] && y.m[0] < x.m[1] && !((x.t || y.t) && x.b && x.b === y.b)) { r.add(x.k); r.add(y.k); }
+  }
+  return r;
+}
+/** Schlüssel eines Einsatzes (Einteilungen haben keine eigene Id) */
+export const einsatzKey = (e: Einteilung) => `${e.personId}|${e.datum}|${e.baustelleId}|${e.haelfte ?? ''}|${e.von ?? ''}`;
 
 export const stempelungenVon = (d: Daten, personId: string, datum: string) =>
   d.stempelungen.filter((s) => s.personId === personId && s.datum === datum);

@@ -857,5 +857,13 @@
  "Jetzt als vergessen melden ›": "Semnalează acum ca uitat ›",
  "Arbeitsende fehlt.": "Lipsește sfârșitul lucrului.",
  "Arbeitsende fehlt": "Lipsește sfârșitul lucrului",
- "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Semnalează ora lipsă ca uitată. Maistrul o preia, apoi poți trimite ziua."
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Semnalează ora lipsă ca uitată. Maistrul o preia, apoi poți trimite ziua.",
+ "Termin": "Programare",
+ "Schulung": "Instruire",
+ "Unterweisung": "Instructaj de siguranță",
+ "Arzt / Vorsorge": "Medic / control medical",
+ "Werkstatt / TÜV": "Atelier / inspecție tehnică",
+ "Betonage": "Turnare beton",
+ "Sonstiges": "Altele",
+ "ganzer Tag": "toată ziua"
 }

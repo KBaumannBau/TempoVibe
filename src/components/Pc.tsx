@@ -1,14 +1,17 @@
 // Rahmen der PC-Ansichten: Navigation links je Rolle, Inhalt rechts (Entwurf V1)
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useDaten } from '../domain/store';
-import { appRolle, tageBeiBauleitung, tageBeimPolier, voll } from '../domain/sel';
+import { appRolle, krankUnbestaetigt, tageBeiBauleitung, tageBeimPolier, voll } from '../domain/sel';
 import type { Daten, Person, Rolle } from '../domain/types';
 import { Logo } from './Logo';
 
 /** reiterVon: kein eigener Menüpunkt, sondern Reiter auf der Seite des Hauptpunkts (Rechte gelten weiter je Adresse) */
-interface NavPunkt { to: string; text: string; unter?: boolean; rollen: Rolle[]; zahl?: (d: Daten, ich: Person) => number; reiterVon?: string; reiterText?: string }
+interface NavPunkt { to: string; text: string; unter?: boolean; rollen: Rolle[]; zahl?: (d: Daten, ich: Person) => number; reiterVon?: string; reiterText?: string; gruppe?: NavGruppe }
+/** Überschriften im Menü. Punkte ohne Gruppe (Übersicht, Freigaben der Rolle) stehen oben. */
+type NavGruppe = 'Lohn' | 'Personal' | 'Baustellen' | 'Auswertung';
+const NAV_GRUPPEN: NavGruppe[] = ['Lohn', 'Personal', 'Baustellen', 'Auswertung'];
 
 const BUERO: Rolle[] = ['buero', 'gl'];
 const LEITUNG: Rolle[] = ['buero', 'gl', 'oberbauleitung', 'einkauf'];
@@ -26,20 +29,22 @@ export const PC_NAV: NavPunkt[] = [
   { to: '/pc/bl/widersprueche', text: 'Widersprüche', rollen: ['bauleitung'], zahl: (d) => d.tage.reduce((s, t) => s + t.korrekturen.filter((k) => k.antwort === 'widerspruch' && !k.entscheidung).length, 0) },
   { to: '/pc/bl/antraege', text: 'Urlaub und Anträge', rollen: ['bauleitung'], zahl: (d) => d.antraege.filter((a) => a.status === 'offen' && a.art !== 'krank').length },
   { to: '/pc/obl', text: 'Tage der Bauleiter', rollen: ['oberbauleitung'], zahl: (d) => d.tage.filter((t) => t.anOberbauleitung && t.status === 'bei_bauleitung').length },
-  { to: '/pc/stunden', text: 'Stunden', reiterText: 'Stunden und Export', rollen: BUERO },
-  { to: '/pc/nachtstunden', text: 'Nachtstunden', reiterVon: '/pc/stunden', rollen: BUERO },
-  { to: '/pc/mitarbeiter', text: 'Mitarbeiter', rollen: BUERO },
-  { to: '/pc/mehrstunden', text: 'Mehrstunden Angestellte', unter: true, rollen: BUERO },
-  { to: '/pc/baustellen', text: 'Baustellen', reiterText: 'Laufende Baustellen', rollen: [...LEITUNG] },
-  { to: '/pc/projektkosten', text: 'Projektkosten', unter: true, rollen: [...LEITUNG, 'bauleitung'] },
-  { to: '/pc/archiv', text: 'Archiv', reiterVon: '/pc/baustellen', rollen: [...LEITUNG] },
-  { to: '/pc/disposition', text: 'Disposition', rollen: [...LEITUNG, 'bauleitung'] },
-  { to: '/pc/nu', text: 'Nachunternehmer', rollen: [...LEITUNG] },
-  { to: '/pc/abwesenheiten', text: 'Abwesenheiten', rollen: BUERO },
-  { to: '/pc/betriebsurlaub', text: 'Betriebsurlaub', reiterVon: '/pc/abwesenheiten', rollen: BUERO },
-  { to: '/pc/auswertung/baustelle', text: 'Auswertung je Baustelle', rollen: [...LEITUNG, 'bauleitung', 'polier'] },
-  { to: '/pc/auswertung/mitarbeiter', text: 'je Mitarbeiter', unter: true, rollen: BUERO },
-  { to: '/pc/auswertung/nu', text: 'Helfer / Nachunternehmer', unter: true, rollen: ['buero', 'gl', 'einkauf'] },
+  { to: '/pc/stunden', text: 'Stunden und Export', reiterText: 'Stunden und Export', rollen: BUERO, gruppe: 'Lohn',
+    zahl: (d) => new Set(d.tage.filter((t) => t.status === 'freigegeben' && !t.uebernommen).map((t) => t.personId)).size },
+  { to: '/pc/nachtstunden', text: 'Nachtstunden', reiterVon: '/pc/stunden', rollen: BUERO, gruppe: 'Lohn' },
+  { to: '/pc/mehrstunden', text: 'Mehrstunden Angestellte', rollen: BUERO, gruppe: 'Lohn' },
+  { to: '/pc/mitarbeiter', text: 'Mitarbeiter', rollen: BUERO, gruppe: 'Personal' },
+  { to: '/pc/abwesenheiten', text: 'Abwesenheiten', rollen: BUERO, gruppe: 'Personal' },
+  { to: '/pc/betriebsurlaub', text: 'Betriebsurlaub', reiterVon: '/pc/abwesenheiten', rollen: BUERO, gruppe: 'Personal' },
+  { to: '/pc/disposition', text: 'Disposition', rollen: [...LEITUNG, 'bauleitung'], gruppe: 'Baustellen',
+    zahl: (d) => d.nachrichten.filter((n) => !n.erledigt).length + d.antraege.filter((a) => krankUnbestaetigt(a) && a.bis >= d.heute).length },
+  { to: '/pc/baustellen', text: 'Baustellen', reiterText: 'Laufende Baustellen', rollen: [...LEITUNG], gruppe: 'Baustellen' },
+  { to: '/pc/archiv', text: 'Archiv', reiterVon: '/pc/baustellen', rollen: [...LEITUNG], gruppe: 'Baustellen' },
+  { to: '/pc/projektkosten', text: 'Projektkosten', rollen: [...LEITUNG, 'bauleitung'], gruppe: 'Baustellen' },
+  { to: '/pc/nu', text: 'Nachunternehmer', rollen: [...LEITUNG], gruppe: 'Baustellen' },
+  { to: '/pc/auswertung/baustelle', text: 'je Baustelle', rollen: [...LEITUNG, 'bauleitung', 'polier'], gruppe: 'Auswertung' },
+  { to: '/pc/auswertung/mitarbeiter', text: 'je Mitarbeiter', rollen: BUERO, gruppe: 'Auswertung' },
+  { to: '/pc/auswertung/nu', text: 'Helfer / Nachunternehmer', rollen: ['buero', 'gl', 'einkauf'], gruppe: 'Auswertung' },
 ];
 
 export function pcStart(rolle: Rolle): string {
@@ -58,7 +63,12 @@ export const rollenText = (r: Rolle) => ROLLEN_TEXT[r] ?? r;
 export const funktionText = (p: Person) =>
   ({ facharbeiter: 'Facharbeiter', helfer: p.gruppe === 'azubi' ? 'Azubi' : 'Helfer', vorarbeiter: 'Vorarbeiter', polier: 'Polier', bauleitung: 'Bauleiter', nu: 'Nachunternehmer' } as Partial<Record<Rolle, string>>)[p.rolle] ?? rollenText(p.rolle);
 
-export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad?: string; rechts?: ReactNode; children: ReactNode }) {
+/**
+ * Seitenrahmen am PC. Aufbau jeder Seite: Kopf (Titel, rechts EIN Hauptknopf), darunter EINE Leiste
+ * (Reiter der Seite, Zeitraum, Filter, Suche, Zähler), dann der Inhalt.
+ * fenster: Inhalt füllt das Fenster, die Seite selbst scrollt nicht (Planungsansichten).
+ */
+export function PcSeite({ titel, pfad, rechts, leiste, fenster, children }: { titel: string; pfad?: string; rechts?: ReactNode; leiste?: ReactNode; fenster?: boolean; children: ReactNode }) {
   const { d, ich, abmelden } = useDaten();
   const nav = useNavigate();
   const loc = useLocation();
@@ -74,17 +84,35 @@ export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad
   const hier = alle.find((p) => p.to === loc.pathname);
   const haupt = hier ? alle.find((p) => p.to === (hier.reiterVon ?? hier.to)) : undefined;
   const reiter = haupt ? [haupt, ...alle.filter((p) => p.reiterVon === haupt.to)] : [];
+  const zahlen = new Map(punkte.map((p) => [p.to, p.zahl?.(d, ich) ?? 0]));
+  const zuTun = punkte.filter((p) => (zahlen.get(p.to) ?? 0) > 0);
+  const link = (p: NavPunkt, klasse = '') => {
+    const n = zahlen.get(p.to) ?? 0;
+    return (
+      <NavLink key={klasse + p.to} to={p.to} end className={({ isActive }) => `${klasse}${p.unter ? ' unter-punkt' : ''}${isActive || haupt?.to === p.to ? ' aktiv' : ''}`}>
+        <span>{p.text}</span>{n > 0 && <span className="zahl-badge">{n}</span>}
+      </NavLink>
+    );
+  };
+  const reiterNav = reiter.length > 1 && (
+    <div className="reiter" role="navigation" aria-label="Unterseiten">
+      {reiter.map((p) => <NavLink key={p.to} to={p.to} end className={({ isActive }) => (isActive ? 'aktiv' : '')}>{p.reiterText ?? p.text}</NavLink>)}
+    </div>
+  );
   return (
-    <div className="pc">
+    <div className={`pc${fenster ? ' pc-fenster' : ''}`}>
       <nav className="pc-nav" aria-label="Bereiche">
         <span className="logo"><Logo /></span>
-        {punkte.map((p) => {
-          const n = p.zahl?.(d, ich) ?? 0;
-          return (
-            <NavLink key={p.to} to={p.to} end className={({ isActive }) => `${p.unter ? 'unter-punkt' : ''}${isActive || haupt?.to === p.to ? ' aktiv' : ''}`}>
-              <span>{p.text}</span>{n > 0 && <span className="zahl-badge">{n}</span>}
-            </NavLink>
-          );
+        {zuTun.length > 0 && (
+          <div className="nav-block nav-zutun" role="group" aria-label="Zu erledigen">
+            <span className="nav-gruppe">Zu erledigen</span>
+            {zuTun.map((p) => link(p, 'zutun'))}
+          </div>
+        )}
+        <div className="nav-block">{punkte.filter((p) => !p.gruppe).map((p) => link(p))}</div>
+        {NAV_GRUPPEN.map((g) => {
+          const l = punkte.filter((p) => p.gruppe === g);
+          return l.length ? <div key={g} className="nav-block" role="group" aria-label={g}><span className="nav-gruppe">{g}</span>{l.map((p) => link(p))}</div> : null;
         })}
         <div className="wer">
           <span><strong style={{ color: '#fff' }}>{voll(ich)}</strong><br />{rollenText(ich.rolle)}{rolle !== ich.rolle ? ' (als Polier)' : ''}</span>
@@ -100,11 +128,7 @@ export function PcSeite({ titel, pfad, rechts, children }: { titel: string; pfad
           </div>
           {rechts}
         </header>
-        {reiter.length > 1 && (
-          <div className="reiter" role="navigation" aria-label="Unterseiten" style={{ alignSelf: 'flex-start' }}>
-            {reiter.map((p) => <NavLink key={p.to} to={p.to} end className={({ isActive }) => (isActive ? 'aktiv' : '')}>{p.reiterText ?? p.text}</NavLink>)}
-          </div>
-        )}
+        {leiste ? <div className="leiste" role="toolbar" aria-label="Ansicht und Filter">{reiterNav}{leiste}</div> : reiterNav && <div style={{ alignSelf: 'flex-start' }}>{reiterNav}</div>}
         {children}
       </main>
     </div>
@@ -162,3 +186,36 @@ export function herunterladen(name: string, inhalt: string, typ = 'text/plain;ch
 
 export const zahlDe = (s: string) => Number(s.replace(/\./g, '').replace(',', '.'));
 export const h1 = (h: number) => `${(Math.round(h * 10) / 10).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} h`;
+
+/**
+ * Knopf mit aufklappendem Feld (Zähler, Info, weitere Einstellungen). Schließt mit Esc oder Klick daneben.
+ */
+export function Aufklapper({ knopf, titel, klasse = '', breit, rechts, children }: { knopf: ReactNode; titel: string; klasse?: string; breit?: boolean; rechts?: boolean; children: ReactNode }) {
+  const [auf, setAuf] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!auf) return;
+    const weg = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setAuf(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAuf(false); };
+    document.addEventListener('pointerdown', weg);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', weg); document.removeEventListener('keydown', esc); };
+  }, [auf]);
+  return (
+    <div className="aufklapper" ref={ref}>
+      <button type="button" className={`pk klein ${klasse}`} aria-expanded={auf} aria-label={titel} title={titel} onClick={() => setAuf(!auf)}>{knopf}</button>
+      {auf && <div className={`aufklapper-feld${breit ? ' breit' : ''}${rechts ? ' rechts' : ''}`} role="dialog" aria-label={titel}>{children}</div>}
+    </div>
+  );
+}
+
+/** Zähler-Knopf: Anzahl mit kurzem Text, klappt die Einzelheiten auf. Ohne Anzahl erscheint er nicht. */
+export function Zaehler({ zahl, text, farbe = 'orange', rechts, children }: { zahl: number; text: string; farbe?: 'rot' | 'orange' | 'blau' | 'grau'; rechts?: boolean; children: ReactNode }) {
+  if (!zahl) return null;
+  return <Aufklapper titel={`${text}: ${zahl}`} klasse={`zaehler zf-${farbe}`} breit rechts={rechts} knopf={<><span className="zaehler-zahl">{zahl}</span> {text}</>}>{children}</Aufklapper>;
+}
+
+/** ⓘ-Knopf für Erklärtexte, die nicht immer sichtbar sein müssen */
+export function InfoKnopf({ titel = 'Erklärung', rechts = true, children }: { titel?: string; rechts?: boolean; children: ReactNode }) {
+  return <Aufklapper titel={titel} klasse="info-knopf" breit rechts={rechts} knopf={<span aria-hidden="true">ⓘ</span>}>{children}</Aufklapper>;
+}

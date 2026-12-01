@@ -857,5 +857,13 @@
  "Jetzt als vergessen melden ›": "Signaler l'oubli maintenant ›",
  "Arbeitsende fehlt.": "La fin du travail manque.",
  "Arbeitsende fehlt": "Fin du travail manquante",
- "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Signale l'heure manquante comme oubliée. Ton chef de chantier la reprend, ensuite tu peux envoyer la journée."
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Signale l'heure manquante comme oubliée. Ton chef de chantier la reprend, ensuite tu peux envoyer la journée.",
+ "Termin": "Rendez-vous",
+ "Schulung": "Formation",
+ "Unterweisung": "Instruction de sécurité",
+ "Arzt / Vorsorge": "Médecin / visite médicale",
+ "Werkstatt / TÜV": "Atelier / contrôle technique",
+ "Betonage": "Bétonnage",
+ "Sonstiges": "Autre",
+ "ganzer Tag": "toute la journée"
 }

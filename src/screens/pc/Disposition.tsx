@@ -4,10 +4,11 @@
 
 import { Fragment, useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { PcSeite, Pk, Reiter, useToast } from '../../components/Pc';
+import { Aufklapper, InfoKnopf, PcSeite, Pk, Reiter, Zaehler, useToast } from '../../components/Pc';
 import { useDaten } from '../../domain/store';
-import { KRANK_PRUEFEN_AB, abwesendBis, baustelle, krankSpaet, krankUeberfaellig, krankUnbestaetigt, person, voll } from '../../domain/sel';
-import { ausKey, feiertag, kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, tageImMonat, tm, uhr, wtKurz } from '../../domain/zeit';
+import { ART_FARBE, KRANK_PRUEFEN_AB, abwArt, abwesenheitAm, baustelle, krankSpaet, krankUeberfaellig, krankUnbestaetigt, person, termineAm, ueberschneidungen, voll } from '../../domain/sel';
+import { Zeitstrahl, type ZsGruppe } from './Zeitstrahl';
+import { ausKey, einsatzAnteil, feiertag, kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, tageImMonat, tm, uhr, wtKurz } from '../../domain/zeit';
 import type { Daten, Person } from '../../domain/types';
 
 /** Warnung bei NU-Personen: Unterlagen der Firma, A1, Mindestlohnerklärung */
@@ -25,26 +26,30 @@ export function nuWarnung(d: Daten, p: Person): string | undefined {
 type Tab = 'p' | 'nu' | 'g';
 type Dim = 'b' | 'r' | 't';
 type Zr = 'tag' | 'woche' | '2w' | 'monat';
-type Ansicht = 'bt' | 'rt' | 'br';
+type Ansicht = 'zs' | 'bt' | 'rt' | 'br';
 type Art = 'p' | 'g';
-type Res = { art: Art; id: string; name: string; kurz: string; ini: string; gruppe: string; warn?: string };
+type Res = { art: Art; id: string; name: string; kurz: string; ini: string; gruppe: string; warn?: string; nn?: string };
 type Zug =
   | { typ: 'res'; art: Art; id: string }
   | { typ: 'kolonne'; polierId: string }
   | { typ: 'bs'; id: string }
   | { typ: 'zelle'; art: Art; id: string; b: string; t: string; h?: 'vm' | 'nm' };
-type Bel = { b: string; h?: 'vm' | 'nm' };
+type Bel = { b: string; h?: 'vm' | 'nm'; z?: string; anteil: number };
 type Ctx = { b?: string; r?: string; t?: string };
 
-interface Einst { tab: Tab; ansicht: Ansicht; tausch: boolean; zr: Zr; nurMeine: boolean; polier: string; gruppe: string; nurFreie: boolean; alleBs: boolean }
+interface Einst { v?: number; zeilen?: 'kompakt' | 'normal'; gruppierung?: 'kolonne' | 'quali'; poolZu?: boolean; tab: Tab; ansicht: Ansicht; tausch: boolean; zr: Zr; nurMeine: boolean; polier: string; gruppe: string; nurFreie: boolean; alleBs: boolean }
 const SPEICHER = 'stundenerfassung-dispo-ansicht';
 const MIME = 'application/x-dispo';
 
+/** Stand der gespeicherten Ansicht. Ältere Stände (vor dem Zeitstrahl) starten im Zeitstrahl beim Personal. */
+const EINST_V = 2;
 function laden(istBl: boolean): Einst {
-  const std: Einst = { tab: 'p', ansicht: 'bt', tausch: false, zr: 'woche', nurMeine: istBl, polier: '', gruppe: '', nurFreie: false, alleBs: false };
+  const std: Einst = { v: EINST_V, tab: 'p', ansicht: 'zs', tausch: false, zr: 'woche', nurMeine: istBl, polier: '', gruppe: '', nurFreie: false, alleBs: false };
   try {
     const s = JSON.parse(localStorage.getItem(SPEICHER) ?? 'null');
-    return s && typeof s === 'object' ? { ...std, ...s } : std;
+    if (!s || typeof s !== 'object') return std;
+    if (s.v !== EINST_V) return { ...std, ...s, v: EINST_V, tab: 'p', ansicht: 'zs', tausch: false };
+    return { ...std, ...s };
   } catch {
     return std;
   }
@@ -53,14 +58,11 @@ function laden(istBl: boolean): Einst {
 const istWT = (k: string) => { const g = ausKey(k).getDay(); return g >= 1 && g <= 5; };
 const naechsterWT = (k: string, n: 1 | -1) => { let x = plusTage(k, n); while (!istWT(x)) x = plusTage(x, n); return x; };
 const zahl = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
-const ABW: Record<string, string> = { urlaub: 'Urlaub', krank: 'krank', konto: 'frei (Konto)', arbeitsbefreiung: 'Arbeitsbefreiung', betriebsurlaub: 'Betriebsurlaub' };
 const GRUPPEN_P = ['Poliere und Vorarbeiter', 'Facharbeiter', 'Helfer', 'Azubis'];
 const GRUPPEN_G = ['Bagger', 'Fahrzeuge', 'Geräte'];
 
-function abwesenheit(d: Daten, pid: string, t: string): string | undefined {
-  const a = d.antraege.find((x) => x.personId === pid && x.von <= t && x.bis >= t && (x.status === 'gemeldet' || x.status === 'genehmigt' || x.status === 'bauleitung_ok'));
-  return a ? (krankUnbestaetigt(a) ? 'krank, unbestätigt' : ABW[a.art] ?? 'abwesend') : undefined;
-}
+/** Urlaub, krank, Berufsschule, Betriebsurlaub … (sel.ts) */
+const abwesenheit = (d: Daten, pid: string, t: string) => abwesenheitAm(d, pid, t);
 const kurzName = (p: Person) => (p.nachname ? `${p.vorname[0]}. ${p.nachname}` : p.vorname);
 const initialen = (p: Person) => (p.nachname ? `${p.vorname[0]}${p.nachname[0]}` : p.vorname.slice(0, 2));
 const gruppeP = (p: Person) => (p.gruppe === 'azubi' ? 'Azubis' : p.rolle === 'polier' || p.rolle === 'vorarbeiter' ? 'Poliere und Vorarbeiter' : p.rolle === 'helfer' ? 'Helfer' : 'Facharbeiter');
@@ -78,39 +80,50 @@ function PoolPille({ klasse = '', an, gesperrt, titel, onClick, zieh, children }
 
 export function PcDisposition() {
   const { d, a, ich } = useDaten();
-  const darf = ich?.rolle === 'oberbauleitung' || ich?.rolle === 'bauleitung';
+  const darf = ich?.rolle === 'oberbauleitung' || ich?.rolle === 'bauleitung' || ich?.rolle === 'gl';
+  /** Bauleitung plant nur auf den eigenen Baustellen, Oberbauleitung und Geschäftsleitung überall */
+  const darfBs = (bid: string) => darf && (ich?.rolle !== 'bauleitung' || baustelle(d, bid)?.bauleitungId === ich.id);
   const krankOffen = d.antraege.filter((x) => krankUnbestaetigt(x) && x.bis >= d.heute);
   const [e, setE] = useState<Einst>(() => laden(ich?.rolle === 'bauleitung'));
   const setz = (p: Partial<Einst>) => setE((x) => ({ ...x, ...p }));
-  const standard = e.ansicht === 'bt' && !e.tausch && e.zr === 'woche';
+  // Zeitstrahl gibt es für das eigene Personal; dort ersetzt er „Personen × Tage“
+  const ansicht: Ansicht = e.tab === 'p' ? (e.ansicht === 'rt' ? 'zs' : e.ansicht) : e.ansicht === 'zs' ? 'rt' : e.ansicht;
+  const zs = ansicht === 'zs';
+  const [zoom, setZoom] = useState<string>();
+  const standard = (ansicht === 'bt' || ansicht === 'zs') && !e.tausch && e.zr === 'woche';
   useEffect(() => { try { localStorage.setItem(SPEICHER, JSON.stringify(e)); } catch { /* nur Komfort */ } }, [e]);
   const [anker, setAnker] = useState(d.heute);
   const [poolTag, setPoolTag] = useState(d.heute);
   const [wahl, setWahl] = useState<Zug>();
   const [ueber, setUeber] = useState<string>();
   const [toast, zeige] = useToast();
+  const [suche, setSuche] = useState('');
+  // Seitenleiste „Wer ist frei?“: am Laptop zunächst eingeklappt, danach gilt die eigene Wahl
+  const poolZu = e.poolZu ?? window.innerWidth < 1500;
+  const [mehrAuf, setMehrAuf] = useState<Set<string>>(new Set());
 
   // ---------- Zeitraum ----------
   const tageZr = useMemo(() => {
     const mo = montagDerWoche(anker);
-    if (e.zr === 'tag') return [istWT(anker) ? anker : naechsterWT(anker, 1)];
-    if (e.zr === 'woche') return [0, 1, 2, 3, 4].map((i) => plusTage(mo, i));
+    if (e.zr === 'tag' && !zs) return [istWT(anker) ? anker : naechsterWT(anker, 1)];
+    if (e.zr === 'woche' || e.zr === 'tag') return [0, 1, 2, 3, 4].map((i) => plusTage(mo, i));
     if (e.zr === '2w') return [0, 1, 2, 3, 4, 7, 8, 9, 10, 11].map((i) => plusTage(mo, i));
     return tageImMonat(monatVon(anker)).filter(istWT);
-  }, [anker, e.zr]);
+  }, [anker, e.zr, zs]);
   const stich = tageZr.includes(poolTag) ? poolTag : tageZr.includes(d.heute) ? d.heute : tageZr[0];
-  const grund: [Dim, Dim] = e.ansicht === 'bt' ? ['b', 't'] : e.ansicht === 'rt' ? ['r', 't'] : ['b', 'r'];
-  const [zDim, sDim] = e.tausch ? [grund[1], grund[0]] : grund;
+  const grund: [Dim, Dim] = ansicht === 'bt' ? ['b', 't'] : ansicht === 'rt' || zs ? ['r', 't'] : ['b', 'r'];
+  const [zDim, sDim] = e.tausch && !zs ? [grund[1], grund[0]] : grund;
   const ohne = (['b', 'r', 't'] as Dim[]).find((x) => x !== zDim && x !== sDim)!;
   const tage = ohne === 't' ? [stich] : tageZr;
   const kompakt = sDim === 't' && tage.length > 10;
 
   const schritt = (n: 1 | -1) => {
-    if (ohne === 't' || e.zr === 'tag') { const t = naechsterWT(stich, n); setAnker(t); setPoolTag(t); return; }
+    if (zs && zoom) { const t = naechsterWT(zoom, n); setAnker(t); setZoom(t); return; }
+    if (ohne === 't' || (e.zr === 'tag' && !zs)) { const t = naechsterWT(stich, n); setAnker(t); setPoolTag(t); return; }
     if (e.zr === 'monat') { const m = `${monatPlus(monatVon(anker), n)}-01`; setAnker(m); return; }
     setAnker(plusTage(montagDerWoche(anker), n * (e.zr === '2w' ? 14 : 7)));
   };
-  const zrText = ohne === 't' || e.zr === 'tag' ? `${wtKurz(tage[0])} ${tm(tage[0])}${tage[0].slice(0, 4)}`
+  const zrText = ohne === 't' || (e.zr === 'tag' && !zs) ? `${wtKurz(tage[0])} ${tm(tage[0])}${tage[0].slice(0, 4)}`
     : e.zr === 'monat' ? monatName(monatVon(anker))
     : `KW ${kw(tage[0])}${e.zr === '2w' ? `–${kw(tage[tage.length - 1])}` : ''} · ${tm(tage[0])}–${tm(tage[tage.length - 1])}${tage[0].slice(0, 4)}`;
 
@@ -120,17 +133,17 @@ export function PcDisposition() {
   const firmaName = (p: Person) => d.firmen.find((f) => f.id === p.firmaId)?.name ?? 'ohne Firma';
   const resVon = (tab: Tab): Res[] => tab === 'g'
     ? d.geraetePool.map((g) => ({ art: 'g', id: g.id, name: g.name, kurz: g.name, ini: g.name.split(' ')[0].slice(0, 6), gruppe: gruppeG(g.name) }))
-    : (tab === 'p' ? eigene : nuP).map((p) => ({ art: 'p', id: p.id, name: voll(p), kurz: kurzName(p), ini: initialen(p), gruppe: tab === 'p' ? gruppeP(p) : firmaName(p), warn: nuWarnung(d, p) }));
+    : (tab === 'p' ? eigene : nuP).map((p) => ({ art: 'p', id: p.id, name: voll(p), kurz: kurzName(p), ini: initialen(p), nn: p.nachname || p.vorname, gruppe: tab === 'p' ? gruppeP(p) : firmaName(p), warn: nuWarnung(d, p) }));
   const alleRes = resVon(e.tab);
   const gruppenOrdnung = e.tab === 'p' ? GRUPPEN_P : e.tab === 'g' ? GRUPPEN_G : [...new Set(alleRes.map((r) => r.gruppe))].sort();
   const sortiert = (l: Res[]) => [...l].sort((x, y) => gruppenOrdnung.indexOf(x.gruppe) - gruppenOrdnung.indexOf(y.gruppe) || x.name.localeCompare(y.name, 'de'));
 
   const bel = (r: { art: Art; id: string }, t: string): Bel[] => r.art === 'p'
-    ? d.einteilung.filter((x) => x.personId === r.id && x.datum === t).map((x) => ({ b: x.baustelleId, h: x.haelfte }))
-    : d.geraeteEinteilung.filter((x) => x.geraetId === r.id && x.datum === t).map((x) => ({ b: x.baustelleId }));
+    ? d.einteilung.filter((x) => x.personId === r.id && x.datum === t).map((x) => ({ b: x.baustelleId, h: x.haelfte, z: x.von ? `${x.von}–${x.bis}` : undefined, anteil: einsatzAnteil(x) }))
+    : d.geraeteEinteilung.filter((x) => x.geraetId === r.id && x.datum === t).map((x) => ({ b: x.baustelleId, anteil: 1 }));
   const abw = (r: { art: Art; id: string }, t: string) => (r.art === 'p' ? abwesenheit(d, r.id, t) : undefined);
   const leer = (r: Res, t: string) => !feiertag(t) && !abw(r, t) && bel(r, t).length === 0;
-  const cnt = (r: Res, b: string, t: string) => bel(r, t).filter((x) => x.b === b).reduce((s, x) => s + (x.h ? 0.5 : 1), 0);
+  const cnt = (r: Res, b: string, t: string) => bel(r, t).filter((x) => x.b === b).reduce((s, x) => s + x.anteil, 0);
 
   // ---------- Baustellen und Filter ----------
   const aktive = d.baustellen.filter((b) => !b.archiviert);
@@ -139,9 +152,16 @@ export function PcDisposition() {
   const poliere = d.personen.filter((p) => p.rolle === 'polier' && !p.austritt);
   const bsGefiltert = aktive.filter((b) => (!meine || b.bauleitungId === ich?.id) && (!e.polier || b.polierId === e.polier));
   const polierBs = new Set(aktive.filter((b) => b.polierId === e.polier).map((b) => b.id));
-  const zellRes = alleRes.filter((r) => !e.gruppe || r.gruppe === e.gruppe);
-  const resListe = sortiert(zellRes.filter((r) => (!e.polier || tage.some((t) => bel(r, t).some((x) => polierBs.has(x.b)))) && (!e.nurFreie || tage.some((t) => leer(r, t)))));
+  const q = suche.trim().toLowerCase();
+  const zellRes = alleRes.filter((r) => (!e.gruppe || r.gruppe === e.gruppe) && (!q || r.name.toLowerCase().includes(q)));
+  // Zeitstrahl mit „nur meine Baustellen“: wer im Zeitraum auf meinen Baustellen ist oder noch frei ist
+  const meineBs = new Set(bsGefiltert.map((b) => b.id));
+  const resListe = sortiert(zellRes.filter((r) => (!zs || !meine || tage.some((t) => leer(r, t) || bel(r, t).some((x) => meineBs.has(x.b)))) && (!e.polier || tage.some((t) => bel(r, t).some((x) => polierBs.has(x.b)))) && (!e.nurFreie || tage.some((t) => leer(r, t)))));
   const bsZeilen = bsGefiltert.filter((b) => e.alleBs || tage.some((t) => zellRes.some((r) => bel(r, t).some((x) => x.b === b.id))));
+
+  const imZeitraumIds = useMemo(() => new Set([...d.einteilung.filter((x) => tageZr.includes(x.datum)).map((x) => x.baustelleId), ...(d.termine ?? []).filter((x) => tageZr.includes(x.datum) && x.baustelleId).map((x) => x.baustelleId!)]), [d, tageZr]);
+  // Farben nach Art: alle Baustellen gleich
+  const farbe = (_bid?: string) => ART_FARBE.baustelle;
 
   /** Kolonne = wer am Tag mit dem Polier auf derselben Baustelle eingeteilt ist (sonst letzter Arbeitstag davor) */
   const kolonne = (polierId: string, ab: string): string[] => {
@@ -156,16 +176,23 @@ export function PcDisposition() {
   // ---------- Einteilen ----------
   const zuweisen = (r: { art: Art; id: string }, t: string, bid: string): string | undefined => {
     if (feiertag(t)) return `${tm(t)} ist ein Feiertag`;
+    if (!darfBs(bid)) return `${baustelle(d, bid)?.kst} ist nicht Ihre Baustelle`;
     if (r.art === 'g') { a.geraetEinteilen(r.id, t, bid); return; }
     const p = person(d, r.id);
-    if (abwesendBis(d, p.id, t)) return `${voll(p)} ist am ${tm(t)} abwesend`;
+    const ab = abwesenheit(d, p.id, t);
+    if (ab) return `${voll(p)} ist am ${tm(t)} abwesend (${ab})`;
     const es = d.einteilung.filter((x) => x.personId === p.id && x.datum === t);
     const halb = es.length === 1 && es[0].haelfte ? (es[0].haelfte === 'vm' ? 'nm' : 'vm') : undefined;
     if (es.length && !halb && es.every((x) => x.baustelleId === bid)) return;
     if (halb && es[0].baustelleId === bid) { a.einteilen(p.id, t, bid); return; }
     a.einteilen(p.id, t, bid, halb);
   };
-  const entfernen = (art: Art, id: string, t: string, h?: 'vm' | 'nm') => (art === 'g' ? a.geraetEinteilen(id, t, null) : a.einteilen(id, t, null, h));
+  /** Einsatz auf einer Baustelle herausnehmen; andere Einsätze des Tages (mit Uhrzeit) bleiben */
+  const entfernen = (art: Art, id: string, t: string, h: 'vm' | 'nm' | undefined, b: string) => {
+    if (!darfBs(b)) return zeige(`${baustelle(d, b)?.kst} ist nicht Ihre Baustelle.`, 'orange');
+    if (art === 'g') return a.geraetEinteilen(id, t, null);
+    a.einteilungSetzen(id, t, d.einteilung.filter((x) => x.personId === id && x.datum === t && !(x.baustelleId === b && (h === undefined || x.haelfte === h))));
+  };
 
   const ausfuehren = (z: Zug, ctx: Ctx, kopie: boolean, zielTage: string[]) => {
     const fehler: string[] = [];
@@ -190,7 +217,7 @@ export function PcDisposition() {
           if (z.art === 'g') a.geraetEinteilen(z.id, t, zielB); else a.einteilen(z.id, t, zielB, z.h);
         } else merke(zuweisen({ art: z.art, id: z.id }, t, zielB));
       }
-      if (!kopie && !zielTage.includes(z.t) && !fehler.length) entfernen(z.art, z.id, z.t, z.h);
+      if (!kopie && !zielTage.includes(z.t) && !fehler.length) entfernen(z.art, z.id, z.t, z.h, z.b);
       if (z.art === 'p') nuPruef(z.id);
     } else return;
     if (fehler.length) zeige(`${fehler.length === 1 ? 'Nicht eingeteilt' : `${fehler.length}× nicht eingeteilt`}: ${[...new Set(fehler)].slice(0, 3).join(' · ')}`, 'orange');
@@ -236,14 +263,33 @@ export function PcDisposition() {
     const n = bel(r, tagNach(t))[0];
     return n && n.b !== b ? n : undefined;
   };
-  const konflikte: string[] = [];
+  // Konflikte je Person zusammengefasst: „Ali Y.: krank 01.–02.12., trotzdem auf 26010“
+  const konflikte: { name: string; text: string }[] = [];
   if (e.tab !== 'g') {
-    for (const r of alleRes) for (const t of tageZr) {
-      const bl = bel(r, t);
-      const ab = abw(r, t);
-      if (bl.length && ab) konflikte.push(`${r.name} ist am ${wtKurz(t)} ${tm(t)} auf ${bl.map((x) => baustelle(d, x.b)?.kst).join(' / ')} eingeteilt, ist aber ${ab === 'krank' ? 'krank' : `im ${ab}`}.`);
+    const bereich = (l: number[]) => {
+      const st: string[] = [];
+      for (let i = 0; i < l.length; i++) {
+        let j = i;
+        while (j + 1 < l.length && l[j + 1] === l[j] + 1) j++;
+        st.push(i === j ? tm(tageZr[l[i]]) : `${tageZr[l[i]].slice(5, 7) === tageZr[l[j]].slice(5, 7) ? tm(tageZr[l[i]]).slice(0, 3) : tm(tageZr[l[i]])}–${tm(tageZr[l[j]])}`);
+        i = j;
+      }
+      return st.join(', ');
+    };
+    for (const r of alleRes) {
+      const gruende = new Map<string, number[]>();
+      const merke = (g: string, i: number) => { if (!gruende.has(g)) gruende.set(g, []); gruende.get(g)!.push(i); };
+      tageZr.forEach((t, i) => {
+        const bl = bel(r, t);
+        const ab = abw(r, t);
+        if (bl.length && ab) merke(`${ab}|trotzdem auf ${[...new Set(bl.map((x) => baustelle(d, x.b)?.kst))].join(' / ')}`, i);
+        if (r.art !== 'p') return;
+        if (termineAm(d, r.id, t).length && ab) merke(`${ab}|trotzdem Termin`, i);
+        if (ueberschneidungen(d, r.id, t).size) merke('Uhrzeiten überschneiden sich|', i);
+      });
+      for (const [g, l] of gruende) { const [was, folge] = g.split('|'); konflikte.push({ name: r.name, text: `${was} ${bereich(l)}${folge ? `, ${folge}` : ''}` }); }
+      if (r.warn && tageZr.some((t) => bel(r, t).length)) konflikte.push({ name: r.name, text: `eingeteilt, aber ${r.warn}` });
     }
-    for (const r of alleRes.filter((x) => x.warn)) if (tageZr.some((t) => bel(r, t).length)) konflikte.push(`${r.name} ist eingeteilt: ${r.warn}.`);
   }
   const umsetzen: string[] = [];
   if (e.tab === 'g') for (const r of alleRes) for (const t of tageZr) {
@@ -251,7 +297,7 @@ export function PcDisposition() {
     const n = x && umsetzenNach(r, t, x.b);
     if (x && n) umsetzen.push(`${r.name}: ${wtKurz(t)} ${tm(t)} ${baustelle(d, x.b)?.kst} → ${wtKurz(tagNach(t))} ${tm(tagNach(t))} ${baustelle(d, n.b)?.kst}`);
   }
-  const geaendert = d.einteilung.filter((x) => x.geaendert).length;
+  const geaendert = d.einteilung.filter((x) => x.geaendert).length + (d.termine ?? []).filter((x) => x.geaendert).length + (d.dispoEntfernt ?? []).length;
   const offeneNachrichten = d.nachrichten.filter((n) => !n.erledigt);
   const wort = e.tab === 'g' ? 'Geräte' : e.tab === 'nu' ? 'Nachunternehmer' : 'Mitarbeiter';
   const einheit = e.tab === 'g' ? 'Gerätetage' : 'Personentage';
@@ -269,11 +315,11 @@ export function PcDisposition() {
     const um = umsetzenNach(r, t, b);
     const titel = [r.name, r.warn, abw(r, t) ? `abwesend: ${abw(r, t)}` : '', um ? `am ${wtKurz(tagNach(t))} auf ${baustelle(d, um.b)?.kst} umsetzen` : ''].filter(Boolean).join(' · ');
     return (
-      <span key={r.id + (x.h ?? '')} className={pillKlasse(r, t)} title={titel} {...ziehbar({ typ: 'zelle', art: r.art, id: r.id, b, t, h: x.h }, r.name)}>
-        {r.warn ? '! ' : ''}{p && leitet(p) ? '★ ' : ''}{kompakt ? r.ini : r.kurz}{x.h ? ` · ${x.h.toUpperCase()}` : ''}{um ? ' ↦' : ''}
+      <span key={r.id + (x.h ?? '') + (x.z ?? '')} className={pillKlasse(r, t)} title={titel} {...ziehbar({ typ: 'zelle', art: r.art, id: r.id, b, t, h: x.h }, r.name)}>
+        {r.warn ? '! ' : ''}{p && leitet(p) ? '★ ' : ''}{kompakt ? r.ini : ohne === 'r' && r.nn ? r.nn : r.kurz}{x.z && !kompakt ? <span className="zeit"> · {x.z}</span> : x.h ? ` · ${x.h.toUpperCase()}` : ''}{um ? ' ↦' : ''}
         {darf && <>
           {p && !kompakt && <button type="button" aria-label={`${r.name} halber Tag`} onClick={() => halbUmschalten(p.id, t, b)}>½</button>}
-          <button type="button" aria-label={`${r.name} am ${tm(t)} entfernen`} onClick={() => entfernen(r.art, r.id, t, x.h)}>×</button>
+          <button type="button" aria-label={`${r.name} am ${tm(t)} entfernen`} onClick={() => entfernen(r.art, r.id, t, x.h, x.b)}>×</button>
         </>}
       </span>
     );
@@ -283,11 +329,11 @@ export function PcDisposition() {
     const b = baustelle(d, x.b);
     const um = umsetzenNach(r, t, x.b);
     return (
-      <span key={x.b + (x.h ?? '')} className={pillKlasse(r, t, ' bs')} title={`${b?.kst} ${b?.strasse}${um ? ` · am ${wtKurz(tagNach(t))} auf ${baustelle(d, um.b)?.kst} umsetzen` : ''}`} {...ziehbar({ typ: 'zelle', art: r.art, id: r.id, b: x.b, t, h: x.h }, b?.kst ?? '')}>
-        {b?.kst}{x.h ? ` · ${x.h.toUpperCase()}` : ''}{um ? ' ↦' : ''}
+      <span key={x.b + (x.h ?? '') + (x.z ?? '')} style={{ boxShadow: `inset 4px 0 0 ${farbe(x.b)}` }} className={pillKlasse(r, t, ' bs')} title={`${b?.kst} ${b?.strasse}${um ? ` · am ${wtKurz(tagNach(t))} auf ${baustelle(d, um.b)?.kst} umsetzen` : ''}`} {...ziehbar({ typ: 'zelle', art: r.art, id: r.id, b: x.b, t, h: x.h }, b?.kst ?? '')}>
+        {b?.kst}{x.z && !kompakt ? <span className="zeit"> · {x.z}</span> : x.h ? ` · ${x.h.toUpperCase()}` : ''}{um ? ' ↦' : ''}
         {darf && <>
           {r.art === 'p' && !kompakt && <button type="button" aria-label={`${r.name} halber Tag`} onClick={() => halbUmschalten(r.id, t, x.b)}>½</button>}
-          <button type="button" aria-label={`${r.name} am ${tm(t)} entfernen`} onClick={() => entfernen(r.art, r.id, t, x.h)}>×</button>
+          <button type="button" aria-label={`${r.name} am ${tm(t)} entfernen`} onClick={() => entfernen(r.art, r.id, t, x.h, x.b)}>×</button>
         </>}
       </span>
     );
@@ -305,7 +351,11 @@ export function PcDisposition() {
       return (
         <div key={key} className={kl(ft ? ' feiertag' : '')} aria-label={`${bs?.kst} ${wtKurz(t)} ${tm(t)}`} {...(ft ? {} : ablage(key, { b, t }, [t], passtB))}>
           {ft ? <span className="klein">Feiertag</span> : <>
-            {zellRes.flatMap((r) => bel(r, t).filter((x) => x.b === b).map((x) => resPille(r, x, t, b)))}
+            {(() => {
+              const pillen = zellRes.flatMap((r) => bel(r, t).filter((x) => x.b === b).map((x) => resPille(r, x, t, b)));
+              const alle = mehrAuf.has(key) || pillen.length <= 6;
+              return <>{alle ? pillen : pillen.slice(0, 5)}{pillen.length > 6 && <button type="button" className="mehr-knopf" aria-expanded={alle} onClick={() => setMehrAuf((m) => { const n = new Set(m); if (n.has(key)) n.delete(key); else n.add(key); return n; })}>{alle ? 'weniger' : `+${pillen.length - 5} weitere`}</button>}</>;
+            })()}
             {darf && wahl && wahl.typ !== 'bs' && <button type="button" className="hier" onClick={() => ausfuehren(wahl, { b, t }, true, [t])}>+ hier</button>}
           </>}
         </div>
@@ -318,7 +368,7 @@ export function PcDisposition() {
       return (
         <div key={key} className={kl(ft ? ' feiertag' : ab ? ' abwesend' : '')} aria-label={`${r.name} ${wtKurz(t)} ${tm(t)}`} {...(ft ? {} : ablage(key, { r: r.id, t }, [t], passtR))}>
           {ft ? <span className="klein">Feiertag</span> : <>
-            {ab && <span className="klein">{kompakt ? ab.slice(0, 1).toUpperCase() : ab}</span>}
+            {ab && <span className={`abw-chip a-${abwArt(ab)}`}>{kompakt ? ab.slice(0, 1).toUpperCase() : ab}</span>}
             {bl.map((x) => bsPille(r, x, t))}
             {!ab && !bl.length && !kompakt && <span className="klein frei">frei</span>}
             {darf && wahl?.typ === 'bs' && !ab && <button type="button" className="hier" onClick={() => ausfuehren(wahl, { r: r.id, t }, true, [t])}>+ hier</button>}
@@ -333,7 +383,7 @@ export function PcDisposition() {
     const ab = abw(r, t);
     const klick = () => {
       if (!darf || ft) return;
-      if (hier.length) hier.forEach((x) => entfernen(r.art, r.id, t, x.h));
+      if (hier.length) entfernen(r.art, r.id, t, undefined, b);
       else ausfuehren({ typ: 'res', art: r.art, id: r.id }, { b, t }, true, [t]);
     };
     return (
@@ -354,13 +404,14 @@ export function PcDisposition() {
     }
     if (dim === 'b') {
       const b = baustelle(d, key)!;
-      if (!istZeile) return <><strong>{b.kst}</strong><br /><span className="klein">{b.strasse}</span></>;
+      if (!istZeile) return <><strong><span className="zs-farbe" style={{ background: farbe(b.id) }} aria-hidden="true" /> {b.kst}</strong><br /><span className="klein">{b.strasse}</span></>;
       const lead = d.einteilung.find((x) => x.baustelleId === b.id && x.datum === tage[0] && ['polier', 'vorarbeiter'].includes(person(d, x.personId)?.rolle));
+      const info = `${b.massnahme ?? ""} · Bauleiter: ${voll(person(d, b.bauleitungId))} · Melden bei: ${lead ? voll(person(d, lead.personId)) : voll(person(d, b.bauleitungId))}`;
       return <>
-        <strong>{b.kst}</strong> {b.strasse}{kompakt ? null : <><br /><span className="klein">{b.massnahme ?? ''}</span></>}
-        {!kompakt && <span className="klein">Bauleiter: {voll(person(d, b.bauleitungId))} · Melden bei: {lead ? voll(person(d, lead.personId)) : voll(person(d, b.bauleitungId))}</span>}
+        <span title={info}><strong><span className="zs-farbe" style={{ background: farbe(b.id) }} aria-hidden="true" /> {b.kst}</strong> {b.strasse}</span>
+        {!kompakt && <span className="klein" title={info}>Melden bei {lead ? voll(person(d, lead.personId)) : voll(person(d, b.bauleitungId))}</span>}
         {darf && andereTage.length > 1 && <div className="pk-reihe" style={{ marginTop: 2 }}>
-          <button type="button" className="link klein" onClick={() => erstenTagUebernehmen(b.id)}>{wtKurz(tage[0])}-Besetzung auf alle Tage</button>
+          <button type="button" className="link klein" title="Besetzung des ersten Tags auf alle Tage im Zeitraum übernehmen" onClick={() => erstenTagUebernehmen(b.id)}>{wtKurz(tage[0])} → alle Tage</button>
           {wahl && wahl.typ !== 'bs' && <button type="button" className="link klein" onClick={() => ausfuehren(wahl, { b: b.id }, true, tage)}>+ an allen Tagen</button>}
         </div>}
       </>;
@@ -405,13 +456,45 @@ export function PcDisposition() {
       : <><strong>{zahl(n)}</strong> <span className="klein">eingeteilt · {frei} frei</span></>;
   };
 
+  // ---------- Gruppen für den Zeitstrahl ----------
+  const kompaktZs = e.zeilen ? e.zeilen === 'kompakt' : resListe.length >= 15;
+  const zsGruppen: ZsGruppe[] = !zs ? [] : (() => {
+    const ps = resListe.map((r) => person(d, r.id));
+    if ((e.gruppierung ?? 'kolonne') === 'quali') {
+      const m = new Map<string, typeof ps>();
+      for (const p of ps) { const g = gruppeP(p); if (!m.has(g)) m.set(g, []); m.get(g)!.push(p); }
+      return GRUPPEN_P.filter((g) => m.has(g)).map((g) => ({ key: `q:${g}`, titel: g, personen: m.get(g)! }));
+    }
+    // Kolonne = Polier der Baustelle, auf der die Person im Zeitraum am häufigsten ist; ganz frei = eigene Gruppe oben
+    const frei: typeof ps = [];
+    const kol = new Map<string, typeof ps>();
+    for (const p of ps) {
+      const n = new Map<string, number>();
+      for (const t of tageZr) for (const x of bel({ art: 'p', id: p.id }, t)) { const pol = baustelle(d, x.b)?.polierId ?? '-'; n.set(pol, (n.get(pol) ?? 0) + x.anteil); }
+      if (!n.size) { frei.push(p); continue; }
+      const k = ['polier', 'vorarbeiter'].includes(p.rolle) && n.has(p.id) ? p.id : [...n.entries()].sort((x, y) => y[1] - x[1])[0][0];
+      if (!kol.has(k)) kol.set(k, []);
+      kol.get(k)!.push(p);
+    }
+    const sortKol = (k: string, l: typeof ps) => [...l].sort((x, y) => Number(y.id === k) - Number(x.id === k) || voll(x).localeCompare(voll(y), 'de'));
+    const g: ZsGruppe[] = [];
+    if (frei.length) g.push({ key: 'frei', titel: 'Frei im Zeitraum', zusatz: 'noch nicht eingeteilt', personen: frei.sort((x, y) => voll(x).localeCompare(voll(y), 'de')) });
+    const keys = [...kol.keys()].sort((x, y) => (x === '-' ? 1 : y === '-' ? -1 : (d.personen.find((p) => p.id === x)?.nachname ?? '').localeCompare(d.personen.find((p) => p.id === y)?.nachname ?? '', 'de')));
+    for (const k of keys) {
+      const leiter = d.personen.find((p) => p.id === k);
+      const bs = aktive.filter((b) => b.polierId === k && imZeitraumIds.has(b.id)).map((b) => b.kst);
+      g.push({ key: `k:${k}`, titel: leiter ? `Kolonne ${voll(leiter)}` : 'ohne Polier (Lager, Regie)', zusatz: bs.length ? bs.join(', ') : undefined, personen: sortKol(k, kol.get(k)!) });
+    }
+    return g;
+  })();
+
   // ---------- Raster ----------
   const keysVon = (dim: Dim) => (dim === 'b' ? bsZeilen.map((b) => b.id) : dim === 'r' ? resListe.map((r) => r.id) : tage);
   const zKeys = keysVon(zDim);
   const sKeys = keysVon(sDim);
-  const breite = (dim: Dim, erste: boolean) => (erste ? (dim === 'b' ? 220 : dim === 'r' ? 170 : 110) : dim === 't' ? (kompakt ? 54 : 118) : dim === 'b' ? 130 : 92);
-  const spalten = `${breite(zDim, true)}px repeat(${sKeys.length}, minmax(${breite(sDim, false)}px, 1fr)) 104px`;
-  const minBreite = breite(zDim, true) + sKeys.length * breite(sDim, false) + 104;
+  const breite = (dim: Dim, erste: boolean) => (erste ? (dim === 'b' ? 180 : dim === 'r' ? 160 : 100) : dim === 't' ? (kompakt ? 54 : 104) : dim === 'b' ? 120 : 92);
+  const spalten = `${breite(zDim, true)}px repeat(${sKeys.length}, minmax(${breite(sDim, false)}px, 1fr)) 84px`;
+  const minBreite = breite(zDim, true) + sKeys.length * breite(sDim, false) + 84;
   const ctxVon = (zk: string, sk: string): Ctx => ({ [zDim]: zk, [sDim]: sk }) as Ctx;
   const dimText = (dim: Dim) => (dim === 'b' ? 'Baustelle' : dim === 't' ? 'Tag' : e.tab === 'g' ? 'Gerät' : 'Person');
   const resWort = e.tab === 'g' ? 'Geräte' : 'Personen';
@@ -444,7 +527,8 @@ export function PcDisposition() {
     const ab = abw(r, stich);
     if (ab) return ab;
     const bl = bel(r, stich);
-    if (!bl.length) return 'frei';
+    const tmn = r.art === 'p' ? termineAm(d, r.id, stich) : [];
+    if (!bl.length) return tmn.length ? `frei, Termin ${tmn[0].von}` : 'frei';
     if (bl.length === 1 && bl[0].h) return `${bl[0].h === 'vm' ? 'NM' : 'VM'} frei`;
     return bl.map((x) => baustelle(d, x.b)?.kst).join(' / ');
   };
@@ -460,12 +544,13 @@ export function PcDisposition() {
   );
 
   const pool = !darf ? null : ohne === 'r' ? (
+    poolZu ? <button type="button" className="pool-zu" aria-expanded="false" onClick={() => setz({ poolZu: false })}><span aria-hidden="true">›</span> {e.tab === 'g' ? 'Freie Geräte' : 'Wer ist frei?'}</button> :
     <section className="pc-karte dispo-pool" aria-label="Wer und was ist frei?">
       <div className="pk-reihe zwischen">
         <h2>{e.tab === 'g' ? 'Welche Geräte sind frei?' : e.tab === 'nu' ? 'Welche Nachunternehmer sind frei?' : 'Wer ist frei?'} <span className="klein">· {wtKurz(stich)} {tm(stich)}</span></h2>
-        {tagWahl}
+        <button type="button" className="pk klein" aria-expanded="true" title="Seitenleiste einklappen" onClick={() => setz({ poolZu: true })}>‹</button>
       </div>
-      <span className="klein">Ziehen und in der Tabelle ablegen, oder anklicken und dann auf „+ hier“ klicken. Auf den Namen der Baustelle ablegen = an allen Tagen im Zeitraum. Eine eingeteilte Pille lässt sich verschieben; mit gedrückter Strg-Taste wird sie kopiert.</span>
+      {tagWahl}
       {e.tab === 'p' && (
         <div><strong className="klein">Ganze Kolonne</strong><br />
           {poliere.map((p) => { const k = kolonne(p.id, stich); const z: Zug = { typ: 'kolonne', polierId: p.id }; return <PoolPille key={p.id} klasse="kolonne" gesperrt={!k.length} an={istGewaehlt(z)} titel={k.map((id) => voll(person(d, id))).join(', ')} onClick={() => waehle(z)} zieh={k.length ? ziehbar(z, `Kolonne ${voll(p)}`) : {}}>Kolonne {p.nachname} <span className="klein">· {k.length} Personen</span></PoolPille>; })}
@@ -496,105 +581,120 @@ export function PcDisposition() {
     <div className="meldung blau">Ein Klick in ein Feld teilt {e.tab === 'g' ? 'das Gerät' : 'die Person'} an diesem Tag dort ein (von einer anderen Baustelle wird umgesetzt). Ein Klick auf ✓ nimmt die Einteilung wieder heraus.</div>
   );
 
-  const ansichtText: Record<Ansicht, string> = { bt: 'Baustellen × Tage', rt: `${resWort} × Tage`, br: `Baustellen × ${resWort} (ein Tag)` };
+  const ansichtText: Record<Ansicht, string> = { zs: 'Zeitstrahl je Person', bt: 'Baustellen × Tage', rt: `${resWort} × Tage`, br: `Baustellen × ${resWort} (ein Tag)` };
   const zaehl = (tab: Tab) => resVon(tab).length;
 
+  const hilfe = (
+    <InfoKnopf titel="Bedienung der Disposition">
+      {zs ? <>
+        <strong>Zeitstrahl</strong>
+        <span>Ziehen in einer leeren Zeile = neuer Einsatz (mit Formular). Balken in der Mitte ziehen = verschieben, auch auf eine andere Person; mit Strg = kopieren. Ränder ziehen = länger oder kürzer. Klick oder Enter auf einen Balken = bearbeiten. Ohne Maus: Tag in der Zeile mit Tab ansteuern und Enter drücken.</span>
+        <span>Pinsel: Baustelle wählen, dann reicht ein Klick in die Zeile. Ein Klick auf einen Tag zeigt ihn in Stunden (6–18 Uhr). Im Monat zeigen die Balken nur die Farbe; Kostenstelle, Baustelle und Zeiten stehen beim Darüberfahren oder Ansteuern mit Tab.</span>
+      </> : <>
+        <strong>Tabelle</strong>
+        <span>Ziehen und in der Tabelle ablegen, oder anklicken und dann auf „+ hier“ klicken. Auf den Namen der Baustelle ablegen = an allen Tagen im Zeitraum. Eine eingeteilte Pille lässt sich verschieben; mit gedrückter Strg-Taste wird sie kopiert. ½ und × erscheinen beim Darüberfahren.</span>
+        <span>Summen: {einheit} je Baustelle, eingeteilte und freie {wort} je Tag, Auslastung je {e.tab === 'g' ? 'Gerät' : 'Person'} (eingeteilt / verfügbare Arbeitstage).</span>
+      </>}
+      <strong>Zeichen</strong>
+      <span><span className="dispo-pill">★ Name</span> Ansprechpartner · <span className="dispo-pill nu">Name</span> Nachunternehmer · <span className="dispo-pill warn">! Name</span> NU mit ungültigen Unterlagen · <span className="dispo-pill konflikt">Name</span> eingeteilt, aber abwesend · <span className="dispo-pill geraet">Gerät ↦</span> Gerät wird am nächsten Arbeitstag umgesetzt · <span className="dispo-pill neu">Name</span> geändert, noch nicht gesendet · <span className="dispo-pill">Name · VM</span> nur vormittags (7:00–12:00)</span>
+      <span className="ruhig">Abwesenheiten kommen aus der App oder aus <Link className="link" to="/pc/abwesenheiten">Abwesenheiten</Link>. Mit „Änderungen senden“ bekommen die Betroffenen mit App eine Mitteilung; wer kein Smartphone hat, wird über den Polier informiert.</span>
+    </InfoKnopf>
+  );
+
   return (
-    <PcSeite titel="Disposition" pfad={`Mitarbeiter, Nachunternehmer und Geräte auf Baustellen einteilen · ${darf ? 'bedienen: Oberbauleitung und Bauleitung' : 'nur lesen'}`} rechts={
+    <PcSeite titel="Disposition" fenster pfad={`Baustellen · ${darf ? 'einteilen: Geschäftsleitung, Oberbauleitung, Bauleitung (eigene Baustellen)' : 'nur lesen'}`} rechts={
       <div className="pk-reihe">
-        <Pk onClick={() => schritt(-1)} titel="zurück">‹</Pk>
-        <strong>{zrText}</strong>
-        <Pk onClick={() => schritt(1)} titel="vor">›</Pk>
-        <Pk klein onClick={() => { setAnker(d.heute); setPoolTag(d.heute); }}>Heute</Pk>
+        <Pk klein onClick={() => schritt(-1)} titel="zurück">‹</Pk>
+        <strong className="zr-text">{zrText}</strong>
+        <Pk klein onClick={() => schritt(1)} titel="vor">›</Pk>
+        <Pk klein onClick={() => { setAnker(d.heute); setPoolTag(d.heute); if (zoom) setZoom(d.heute); }}>Heute</Pk>
         {darf && <Pk farbe="blau" gesperrt={!geaendert} onClick={() => { a.dispoSenden(); zeige('Änderungen gesendet. Die betroffenen Personen mit App haben eine Mitteilung bekommen, die anderen informiert der Polier.'); }}>Änderungen senden{geaendert ? ` (${geaendert})` : ''}</Pk>}
-      </div>}>
-      {toast}
-      {offeneNachrichten.map((n) => (
-        <div key={n.id} className="meldung blau" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-          <span><strong>Nachricht vom Polier</strong> · {kurzName(person(d, n.von))}{n.baustelleId ? ` (${baustelle(d, n.baustelleId)?.kst})` : ''}, {n.zeit.slice(0, 10) === d.heute ? 'heute' : tm(n.zeit.slice(0, 10))} {uhr(n.zeit)}: „{n.text}“</span>
-          {darf && <Pk klein onClick={() => a.nachrichtErledigt(n.id)}>✓ Erledigt</Pk>}
-        </div>
-      ))}
-
-      <section className="pc-karte dispo-steuerung" aria-label="Ansicht">
-        <div className="pk-reihe zwischen">
-          <Reiter label="Was einteilen" wert={e.tab} setWert={(tab) => setz({ tab, gruppe: '' })} optionen={[
-            { wert: 'p', text: <>Personal <span className="klein">{zaehl('p')}</span></> },
-            { wert: 'nu', text: <>Nachunternehmer <span className="klein">{zaehl('nu')}</span></> },
-            { wert: 'g', text: <>Geräte <span className="klein">{zaehl('g')}</span></> },
-          ]} />
-          <span className="klein">Zeilen: <strong>{dimText(zDim)}</strong> · Spalten: <strong>{dimText(sDim)}</strong>{ohne === 't' ? ` · ${wtKurz(stich)} ${tm(stich)}` : ` · ${{ tag: 'Tag', woche: 'Woche', '2w': '2 Wochen', monat: 'Monat' }[e.zr]}`}
-            {!standard && <> · <button type="button" className="link" onClick={() => setz({ ansicht: 'bt', tausch: false, zr: 'woche' })}>Standardansicht</button></>}</span>
-        </div>
-        {/* Standard: Baustellen × Woche. Weitere Ansichten nur bei Bedarf */}
-        <details className="dispo-ansicht" open={!standard}>
-          <summary className="klein" style={{ cursor: 'pointer' }}>Ansicht anpassen</summary>
-          <div className="pk-reihe" style={{ marginTop: 8 }}>
-            {ohne !== 't' && <Reiter label="Zeitraum" wert={e.zr} setWert={(zr) => setz({ zr })} optionen={[
-              { wert: 'tag', text: 'Tag' }, { wert: 'woche', text: 'Woche' }, { wert: '2w', text: '2 Wochen' }, { wert: 'monat', text: 'Monat' },
-            ]} />}
-            <Reiter label="Ansicht" wert={e.ansicht} setWert={(ansicht) => setz({ ansicht, tausch: false })} optionen={(['bt', 'rt', 'br'] as Ansicht[]).map((w) => ({ wert: w, text: ansichtText[w] }))} />
-            <Pk klein titel="Zeilen und Spalten tauschen" onClick={() => setz({ tausch: !e.tausch })}>⇄ Achsen tauschen</Pk>
-          </div>
-        </details>
-        <div className="pk-reihe dispo-filter">
-          {hatEigene && <label className="klein"><input type="checkbox" checked={e.nurMeine} onChange={(ev) => setz({ nurMeine: ev.target.checked })} /> nur meine Baustellen</label>}
-          <select className="pc-in" aria-label="Polier" value={e.polier} onChange={(ev) => setz({ polier: ev.target.value })}>
-            <option value="">alle Poliere</option>
-            {poliere.map((p) => <option key={p.id} value={p.id}>Polier {voll(p)}</option>)}
-          </select>
-          <select className="pc-in" aria-label={e.tab === 'nu' ? 'Firma' : e.tab === 'g' ? 'Art' : 'Qualifikation'} value={e.gruppe} onChange={(ev) => setz({ gruppe: ev.target.value })}>
-            <option value="">{e.tab === 'nu' ? 'alle Firmen' : e.tab === 'g' ? 'alle Arten' : 'alle Qualifikationen'}</option>
-            {gruppenOrdnung.filter((g) => alleRes.some((r) => r.gruppe === g)).map((g) => <option key={g} value={g}>{g}</option>)}
-          </select>
+      </div>}
+      leiste={<>
+        <Reiter label="Was einteilen" wert={e.tab} setWert={(tab) => { setz({ tab, gruppe: '' }); setZoom(undefined); }} optionen={[
+          { wert: 'p', text: <>Personal <span className="klein">{zaehl('p')}</span></> },
+          { wert: 'nu', text: <>NU <span className="klein">{zaehl('nu')}</span></> },
+          { wert: 'g', text: <>Geräte <span className="klein">{zaehl('g')}</span></> },
+        ]} />
+        <Reiter label="Darstellung" wert={zs ? 'zs' : 'bt'} setWert={(w) => { setz(w === 'zs' ? { ansicht: 'zs', tab: 'p', gruppe: e.tab === 'p' ? e.gruppe : '', tausch: false } : { ansicht: 'bt', tausch: false }); setZoom(undefined); }} optionen={[
+          { wert: 'zs', text: 'Zeitstrahl' }, { wert: 'bt', text: 'Baustellen × Woche' },
+        ]} />
+        {ohne !== 't' && <Reiter label="Zeitraum" wert={zs && e.zr === 'tag' ? 'woche' : e.zr} setWert={(zr) => { setz({ zr }); setZoom(undefined); }} optionen={[
+          ...(zs ? [] : [{ wert: 'tag' as Zr, text: 'Tag' }]), { wert: 'woche', text: 'Woche' }, { wert: '2w', text: '2 Wo.' }, { wert: 'monat', text: 'Monat' },
+        ]} />}
+        <span className="trenner" aria-hidden="true" />
+        <input className="pc-in" type="search" placeholder={e.tab === 'g' ? 'Gerät suchen' : 'Person suchen'} aria-label="Suche" value={suche} onChange={(ev) => setSuche(ev.target.value)} />
+        <select className="pc-in" aria-label="Polier" value={e.polier} onChange={(ev) => setz({ polier: ev.target.value })}>
+          <option value="">alle Poliere</option>
+          {poliere.map((p) => <option key={p.id} value={p.id}>Polier {voll(p)}</option>)}
+        </select>
+        <select className="pc-in" aria-label={e.tab === 'nu' ? 'Firma' : e.tab === 'g' ? 'Art' : 'Qualifikation'} value={e.gruppe} onChange={(ev) => setz({ gruppe: ev.target.value })}>
+          <option value="">{e.tab === 'nu' ? 'alle Firmen' : e.tab === 'g' ? 'alle Arten' : 'alle Qualifikationen'}</option>
+          {gruppenOrdnung.filter((g) => alleRes.some((r) => r.gruppe === g)).map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <Aufklapper titel="Weitere Einstellungen" knopf={<>Ansicht ▾</>}>
           <label className="klein"><input type="checkbox" checked={e.nurFreie} onChange={(ev) => setz({ nurFreie: ev.target.checked })} /> nur Freie</label>
-          <label className="klein"><input type="checkbox" checked={e.alleBs} onChange={(ev) => setz({ alleBs: ev.target.checked })} /> auch Baustellen ohne Einteilung</label>
-        </div>
-      </section>
-
-      {krankOffen.length > 0 && (
-        <div className={`meldung ${krankOffen.some((x) => krankUeberfaellig(d, x)) ? 'rot' : 'orange'}`} role="status">
-          <strong>{krankOffen.length === 1 ? '1 Krankmeldung' : `${krankOffen.length} Krankmeldungen`} noch unbestätigt</strong> (Vorab-Meldung aus der App, Anruf beim Vorgesetzten fehlt):{' '}
-          {krankOffen.map((x, i) => <span key={x.id}>{i ? ' · ' : ''}{voll(person(d, x.personId))} ab {tm(x.von)}, Anruf bei {voll(person(d, x.anrufBei!))}{krankUeberfaellig(d, x) ? `, unbestätigt seit ${KRANK_PRUEFEN_AB}` : ''}{krankSpaet(x) ? ', spät gemeldet' : ''}</span>)}
-        </div>
-      )}
-      {konflikte.length > 0 && (
-        <details className="meldung rot">
-          <summary><strong>{konflikte.length} Konflikt{konflikte.length > 1 ? 'e' : ''}</strong> im Zeitraum (abwesend, aber eingeteilt oder NU-Unterlagen ungültig)</summary>
-          <ul>{konflikte.slice(0, 30).map((k) => <li key={k}>{k}</li>)}</ul>
-        </details>
-      )}
-      {umsetzen.length > 0 && (
-        <details className="meldung orange">
-          <summary><strong>{umsetzen.length}× Umsetzen nötig</strong> · Gerät wechselt am nächsten Arbeitstag die Baustelle</summary>
+          {hatEigene && <label className="klein"><input type="checkbox" checked={e.nurMeine} onChange={(ev) => setz({ nurMeine: ev.target.checked })} /> nur meine Baustellen</label>}
+          {!zs && <label className="klein"><input type="checkbox" checked={e.alleBs} onChange={(ev) => setz({ alleBs: ev.target.checked })} /> auch Baustellen ohne Einteilung</label>}
+          {zs && <>
+            <span className="klein"><strong>Zeilen</strong></span>
+            <Reiter label="Zeilenhöhe" wert={kompaktZs ? 'kompakt' : 'normal'} setWert={(w) => setz({ zeilen: w })} optionen={[{ wert: 'kompakt', text: 'kompakt' }, { wert: 'normal', text: 'normal' }]} />
+            <span className="klein"><strong>Gruppen</strong></span>
+            <Reiter label="Gruppen" wert={e.gruppierung ?? 'kolonne'} setWert={(w) => setz({ gruppierung: w })} optionen={[{ wert: 'kolonne', text: 'nach Kolonne' }, { wert: 'quali', text: 'nach Qualifikation' }]} />
+          </>}
+          <span className="klein"><strong>Weitere Ansichten</strong></span>
+          <Reiter label="Ansicht" wert={ansicht} setWert={(w) => { setz({ ansicht: w, tausch: false }); setZoom(undefined); }} optionen={((e.tab === 'p' ? ['zs', 'bt', 'br'] : ['bt', 'rt', 'br']) as Ansicht[]).map((w) => ({ wert: w, text: ansichtText[w] }))} />
+          {!zs && <Pk klein titel="Zeilen und Spalten tauschen" onClick={() => setz({ tausch: !e.tausch })}>⇄ Achsen tauschen</Pk>}
+          {!standard && <button type="button" className="link klein" onClick={() => { setz({ ansicht: e.tab === 'p' ? 'zs' : 'bt', tausch: false, zr: 'woche' }); setZoom(undefined); }}>Standardansicht</button>}
+        </Aufklapper>
+        <span className="schieb" />
+        <Zaehler zahl={offeneNachrichten.length} text="Nachricht" farbe="blau" rechts>
+          {offeneNachrichten.map((n) => (
+            <div key={n.id} className="pk-reihe zwischen" style={{ flexWrap: 'nowrap' }}>
+              <span><strong>{kurzName(person(d, n.von))}</strong>{n.baustelleId ? ` (${baustelle(d, n.baustelleId)?.kst})` : ''}, {n.zeit.slice(0, 10) === d.heute ? 'heute' : tm(n.zeit.slice(0, 10))} {uhr(n.zeit)}: „{n.text}“</span>
+              {darf && <Pk klein onClick={() => a.nachrichtErledigt(n.id)}>✓ Erledigt</Pk>}
+            </div>
+          ))}
+        </Zaehler>
+        <Zaehler zahl={krankOffen.length} text="krank, unbestätigt" farbe={krankOffen.some((x) => krankUeberfaellig(d, x)) ? 'rot' : 'orange'} rechts>
+          <strong>Vorab-Meldung aus der App, Anruf beim Vorgesetzten fehlt</strong>
+          <ul>{krankOffen.map((x) => <li key={x.id}>{voll(person(d, x.personId))} ab {tm(x.von)}, Anruf bei {voll(person(d, x.anrufBei!))}{krankUeberfaellig(d, x) ? `, unbestätigt seit ${KRANK_PRUEFEN_AB}` : ''}{krankSpaet(x) ? ', spät gemeldet' : ''}</li>)}</ul>
+        </Zaehler>
+        <Zaehler zahl={konflikte.length} text={konflikte.length === 1 ? 'Konflikt' : 'Konflikte'} farbe="rot" rechts>
+          <strong>Konflikte im Zeitraum</strong>
+          <ul>{konflikte.slice(0, 60).map((k, i) => <li key={i}><strong>{k.name}:</strong> {k.text}</li>)}</ul>
+        </Zaehler>
+        <Zaehler zahl={umsetzen.length} text="umsetzen" farbe="orange" rechts>
+          <strong>Gerät wechselt am nächsten Arbeitstag die Baustelle</strong>
           <ul>{umsetzen.map((k) => <li key={k}>{k}</li>)}</ul>
-        </details>
-      )}
-
-      {ohne === 't' && pool}
-      <div className={darf && ohne !== 't' ? 'dispo-arbeit' : undefined}>
-      {ohne !== 't' && pool}
-      {zKeys.length === 0 || sKeys.length === 0 ? (
-        <div className="meldung">Keine Einträge für diese Auswahl. {zDim === 'b' || sDim === 'b' ? 'Mit „auch Baustellen ohne Einteilung“ erscheinen alle Baustellen.' : 'Filter lockern.'}</div>
+        </Zaehler>
+        {hilfe}
+      </>}>
+      {toast}
+      {zs ? (
+        <Zeitstrahl gruppen={zsGruppen} tage={tageZr} baustellen={aktive.filter((b) => darfBs(b.id))}
+          schreibt={darf} darfBs={darfBs} zeige={zeige} kompakt={kompaktZs}
+          zoom={zoom} setZoom={(t) => { setZoom(t); if (t) setAnker(t); }} />
       ) : (
-        <div className="tab-wrap">
-          <div className={`woche-raster dispo-raster${kompakt ? ' kompakt' : ''}`} style={{ gridTemplateColumns: spalten, minWidth: minBreite }}>
-            <div className="kz ecke">{dimText(zDim)} ↓ · {dimText(sDim)} →</div>
-            {sKeys.map((sk) => <div key={sk} className={`kz${sDim === 't' && sk === d.heute ? ' heute' : ''}`} {...kopfAblage(sDim, sk)} data-ziel={ueber === `k-${sk}` ? 'ja' : undefined}>{kopf(sDim, sk, false)}</div>)}
-            <div className="kz">Summe</div>
-            {zeilenMitGruppen}
-            <div className="kz">Summe</div>
-            {sKeys.map((sk) => <div key={sk} className="summe fuss">{summe(sDim, sk, zDim, zKeys)}</div>)}
-            <div className="summe fuss" />
-          </div>
+        <div className={`dispo-flaeche${darf && ohne !== 't' ? ` dispo-arbeit${poolZu ? ' pool-eingeklappt' : ''}` : ''}`}>
+          {pool}
+          {zKeys.length === 0 || sKeys.length === 0 ? (
+            <div className="meldung">Keine Einträge für diese Auswahl. {zDim === 'b' || sDim === 'b' ? 'Unter „Ansicht ▾“ lassen sich auch Baustellen ohne Einteilung zeigen.' : 'Filter oder Suche lockern.'}</div>
+          ) : (
+            <div className="plan-scroll">
+              <div className={`woche-raster dispo-raster knapp${kompakt ? ' kompakt' : ''}`} style={{ gridTemplateColumns: spalten, minWidth: minBreite }}>
+                <div className="kz ecke kopfz">{dimText(zDim)} ↓ · {dimText(sDim)} →</div>
+                {sKeys.map((sk) => <div key={sk} className={`kz kopfz${sDim === 't' && sk === d.heute ? ' heute' : ''}`} {...kopfAblage(sDim, sk)} data-ziel={ueber === `k-${sk}` ? 'ja' : undefined}>{kopf(sDim, sk, false)}</div>)}
+                <div className="kz kopfz">Summe</div>
+                {zeilenMitGruppen}
+                <div className="kz">Summe</div>
+                {sKeys.map((sk) => <div key={sk} className="summe fuss">{summe(sDim, sk, zDim, zKeys)}</div>)}
+                <div className="summe fuss" />
+              </div>
+            </div>
+          )}
         </div>
       )}
-      </div>
-
-      <section className="pc-karte">
-        <span className="klein"><strong>Legende:</strong> <span className="dispo-pill">★ Name</span> Ansprechpartner · <span className="dispo-pill">Name</span> eigene Mitarbeiter · <span className="dispo-pill nu">Name</span> Nachunternehmer · <span className="dispo-pill warn">! Name</span> NU mit ungültigen Unterlagen oder fehlender Mindestlohn-Unterschrift · <span className="dispo-pill konflikt">Name</span> eingeteilt, aber abwesend · <span className="dispo-pill geraet">Gerät ↦</span> Gerät muss am nächsten Arbeitstag umgesetzt werden · <span className="dispo-pill neu">Name</span> geändert, noch nicht gesendet · <span className="dispo-pill">Name · VM</span> nur vormittags</span>
-        <span className="klein">Summen: {einheit} je Baustelle, eingeteilte und freie {wort} je Tag, Auslastung je {e.tab === 'g' ? 'Gerät' : 'Person'} (eingeteilt / verfügbare Arbeitstage). Abwesenheiten (Urlaub, krank) kommen automatisch aus der App oder aus <Link className="link" to="/pc/abwesenheiten">Abwesenheiten</Link>. Mit „Änderungen senden“ bekommen die betroffenen Personen mit App eine Mitteilung; wer kein Smartphone hat, wird über den Polier informiert.</span>
-      </section>
     </PcSeite>
   );
 }

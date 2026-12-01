@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { PcSeite, Pill, Pk, Reiter, h1, herunterladen, useToast } from '../../components/Pc';
 import { useDaten } from '../../domain/store';
 import { baustelle, bsLang, kontoStand, nameKomma, person, rechnung, stundenIstBaustelle, voll } from '../../domain/sel';
-import { kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, sollFuer, tageImMonat, tm, tmj, uhr, wtKurz } from '../../domain/zeit';
+import { einsatzAnteil, kw, monatName, monatPlus, monatVon, montagDerWoche, plusTage, sollFuer, tageImMonat, tm, tmj, uhr, wtKurz } from '../../domain/zeit';
 import { abwesenheitenImMonat } from '../../domain/lohn';
 import { mehrStand } from './Personal';
 
@@ -43,7 +43,7 @@ export function PcAuswertungBaustelle() {
   const amp = pct > 100 ? { t: 'über Soll', f: 'rot' as const } : pct >= 80 ? { t: 'Achtung: ab 80 %', f: 'orange' as const } : { t: 'im Rahmen', f: 'gruen' as const };
   // disponiert: eingeteilte Personen ab morgen bis Ende nächster Woche × Tagessoll
   let disp = 0;
-  for (const e of d.einteilung) if (e.baustelleId === b.id && e.datum > d.heute && e.datum <= plusTage(montagDerWoche(d.heute), 11)) { const p = person(d, e.personId); if (p.gruppe !== 'angestellt' && p.rolle !== 'nu') disp += sollFuer(p, e.datum) * (e.haelfte ? 0.5 : 1); }
+  for (const e of d.einteilung) if (e.baustelleId === b.id && e.datum > d.heute && e.datum <= plusTage(montagDerWoche(d.heute), 11)) { const p = person(d, e.personId); if (p.gruppe !== 'angestellt' && p.rolle !== 'nu') disp += sollFuer(p, e.datum) * einsatzAnteil(e); }
   const gruppen = [{ name: 'Facharbeiter und Vorarbeiter', f: (r: string) => r === 'facharbeiter' || r === 'vorarbeiter' }, { name: 'Helfer', f: (r: string) => r === 'helfer' }];
   const wochen = [...proWoche.entries()].sort().slice(-8);
   const maxW = Math.max(1, ...wochen.map(([, h]) => h));

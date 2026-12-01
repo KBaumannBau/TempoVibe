@@ -8,7 +8,7 @@ import { Auswahl, Hinweis, Knopf, ZeitFeld } from '../../components/Teile';
 import { useIch } from '../../domain/store';
 import { baustelle, bsLang, bsName, einteilungAm, hatOrtung, person, rechnung, tagVon, voll } from '../../domain/sel';
 import type { StempelArt } from '../../domain/types';
-import { artName, dauer, plusTage, sollFuer, stunden, tagLang, uhr, werktag } from '../../domain/zeit';
+import { artName, dauer, hhmmVon, plusTage, sollFuer, stunden, tagLang, uhr, werktag } from '../../domain/zeit';
 import { tx } from '../../i18n';
 
 interface Gewaehlt { bs?: string; vonHand?: boolean; grund?: string }
@@ -35,7 +35,8 @@ export function Heute() {
   const r = rechnung(d, ich.id, d.heute);
   void jetzt; // laufende Zeit neu rechnen
   const tag = tagVon(d, ich.id, d.heute);
-  const geplant = einteilungAm(d, ich.id, d.heute);
+  // laut Einteilung zur Uhrzeit passend (Baustellenwechsel am Tag)
+  const geplant = einteilungAm(d, ich.id, d.heute, hhmmVon(jetzt.getHours() * 60 + jetzt.getMinutes()));
   const aktuell = baustelle(d, gewaehlt.bs) ?? baustelle(d, r.gueltig[r.gueltig.length - 1]?.baustelleId) ?? geplant;
   const ortung = hatOrtung(ich);
   const polier = aktuell?.polierId ? person(d, aktuell.polierId) : undefined;
@@ -243,7 +244,7 @@ export function BaustelleWaehlen() {
   const [suche, setSuche] = useState('');
   const [wahl, setWahl] = useState<string>();
   const [grund, setGrund] = useState<string>();
-  const geplant = einteilungAm(d, ich.id, d.heute);
+  const geplant = einteilungAm(d, ich.id, d.heute, hhmmVon(new Date().getHours() * 60 + new Date().getMinutes()));
   const liste = useMemo(() => {
     const s = suche.trim().toLowerCase();
     return d.baustellen.filter((b) => !b.archiviert && (!s || `${b.kst} ${b.strasse} ${b.plzOrt}`.toLowerCase().includes(s)));

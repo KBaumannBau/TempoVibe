@@ -857,5 +857,13 @@
  "Jetzt als vergessen melden ›": "Report as forgotten now ›",
  "Arbeitsende fehlt.": "End of work is missing.",
  "Arbeitsende fehlt": "End of work missing",
- "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Report the missing time as forgotten. Your site foreman takes it over, then you can send the day."
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Report the missing time as forgotten. Your site foreman takes it over, then you can send the day.",
+ "Termin": "Appointment",
+ "Schulung": "Training",
+ "Unterweisung": "Safety briefing",
+ "Arzt / Vorsorge": "Doctor / health check",
+ "Werkstatt / TÜV": "Workshop / vehicle inspection",
+ "Betonage": "Concrete pour",
+ "Sonstiges": "Other",
+ "ganzer Tag": "whole day"
 }

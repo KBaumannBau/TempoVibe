@@ -55,6 +55,8 @@ export interface Person {
   introGesehen?: boolean;
   /** Krankschreibung ab dem 1. Tag verlangt (§ 5 Abs. 1 Satz 3 EFZG), nur Oberbauleitung, GL und Admin ändern es */
   auAbTag1?: boolean;
+  /** Azubi: Wochentage der Berufsschule (0 = So … 6 = Sa), erscheint in der Disposition als Abwesenheit */
+  berufsschule?: number[];
   /** gewählte Sprache der App (Standard Deutsch) */
   sprache?: 'de' | 'pl' | 'ro' | 'hr' | 'en' | 'fr' | 'it';
 }
@@ -294,7 +296,25 @@ export interface Einteilung {
   baustelleId: string;
   /** nur halber Tag (Wechsel am selben Tag) */
   haelfte?: 'vm' | 'nm';
+  /** Uhrzeit HH:MM (optional). Ohne von/bis gilt der ganze Tag bzw. die Hälfte (HALB_ZEIT). */
+  von?: string;
+  bis?: string;
   /** in der Disposition geändert, noch nicht gesendet */
+  geaendert?: boolean;
+}
+
+export type TerminArt = 'schulung' | 'unterweisung' | 'arzt' | 'werkstatt' | 'betonage' | 'sonstiges';
+/** Termin einer Person mit Uhrzeit (ohne Baustellenwechsel), z. B. Schulung oder Vorsorge. Die Person ist in der Zeit nicht frei. */
+export interface Termin {
+  id: string;
+  personId: string;
+  datum: string;
+  art: TerminArt;
+  von: string; // HH:MM
+  bis: string; // HH:MM
+  text?: string;
+  /** z. B. Betonage auf einer bestimmten Baustelle */
+  baustelleId?: string;
   geaendert?: boolean;
 }
 
@@ -375,6 +395,10 @@ export interface Daten {
   personen: Person[];
   baustellen: Baustelle[];
   einteilung: Einteilung[];
+  /** Termine mit Uhrzeit aus der Disposition */
+  termine: Termin[];
+  /** Personen, bei denen in der Disposition etwas herausgenommen wurde (noch nicht gesendet) */
+  dispoEntfernt?: string[];
   stempelungen: Stempelung[];
   tage: Tag[];
   vergessen: Vergessen[];

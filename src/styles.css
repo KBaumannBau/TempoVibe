@@ -364,3 +364,221 @@ table.tabelle .r, table.tabelle th.r { text-align: right; font-variant-numeric: 
 .spalte.g8 { gap: 8px; }
 .block-link { text-decoration: none; display: block; }
 .grow { flex-grow: 1; }
+
+/* Zeitstrahl der Disposition */
+.zs-karte { gap: 12px; }
+.zs { display: flex; flex-direction: column; border: 1px solid var(--rand); border-radius: 12px; overflow: hidden; background: #fff; user-select: none; }
+.zs-zeile { display: grid; grid-template-columns: 190px minmax(0, 1fr); border-top: 1px solid var(--linie); }
+.zs-zeile.zs-kopf { border-top: 0; background: var(--linie); }
+.zs-name { padding: 6px 10px; font-size: 14px; position: sticky; left: 0; background: #fff; z-index: 3; border-right: 1px solid var(--rand); display: flex; align-items: center; }
+.zs-kopf .zs-name { background: var(--linie); color: var(--text-2); }
+.zs-achse { position: relative; height: 40px; }
+.zs-tag { position: absolute; top: 0; bottom: 0; border: 0; border-left: 1px solid var(--rand); background: transparent; font: inherit; font-size: 13px; font-weight: 700; cursor: zoom-in; color: var(--text); padding: 0 2px; line-height: 1.15; }
+.zs-tag:hover { background: var(--blau-hell); }
+.zs-tag.heute { background: var(--blau-hell); color: var(--blau-dunkel); }
+.zs-tag.feiertag { color: var(--text-2); }
+.zs-stunde { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--rand); font-size: 12px; font-weight: 700; padding: 12px 4px 0; color: var(--text-2); }
+.zs-gruppe { background: #f1f4f7; font-weight: 700; font-size: 13px; padding: 4px 10px; border-top: 1px solid var(--rand); position: sticky; left: 0; }
+.zs-spur { position: relative; height: 46px; cursor: crosshair; }
+.zs-spur.stunden { height: 52px; }
+.zs-zelle { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--linie); }
+.zs-zelle.heute { background: #f5f9ff; }
+.zs-zelle:focus-visible { outline: 3px solid var(--blau); outline-offset: -3px; z-index: 2; }
+.zs-abw { position: absolute; top: 3px; bottom: 3px; border-radius: 6px; z-index: 1; font-size: 12px; color: #3c4650; padding: 2px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: repeating-linear-gradient(135deg, #eceff2 0 6px, #dfe3e7 6px 12px); border: 1px solid #c9d0d6; }
+.zs-balken { position: absolute; top: 5px; height: 26px; z-index: 2; border: 1px solid; border-radius: 7px; font-size: 13px; font-weight: 700; padding: 0 8px 0 9px; display: flex; align-items: center;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: grab; box-sizing: border-box; min-width: 6px; }
+.zs-spur.stunden .zs-balken { top: 4px; height: 24px; }
+.zs-balken .zs-streifen { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+.zs-balken.termin { min-width: 58px; top: 31px; height: 13px; font-size: 11px; font-weight: 600; padding: 0 4px; background: #fff; color: #33414c; border: 1px dashed #5b6770; border-radius: 4px; z-index: 3; }
+.zs-spur.stunden .zs-balken.termin { top: 30px; height: 19px; font-size: 12px; }
+.zs-balken.konflikt { outline: 2px solid var(--rot); outline-offset: 1px; }
+.zs-balken.konflikt::after { content: ''; position: absolute; right: 0; top: 0; border-style: solid; border-width: 0 10px 10px 0; border-color: transparent var(--rot) transparent transparent; }
+.zs-balken.zieht { opacity: .35; }
+.zs-balken:focus-visible { outline: 3px solid var(--blau); outline-offset: 1px; }
+.zs-griff { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 4; }
+.zs-griff.l { left: 0; }
+.zs-griff.r { right: 0; }
+.zs-griff:hover { background: rgba(0, 0, 0, .12); }
+.zs-geist { position: absolute; top: 3px; bottom: 3px; border: 2px dashed var(--blau); border-radius: 7px; background: rgba(0, 119, 200, .08); z-index: 5; pointer-events: none; font-size: 12px; font-weight: 700; color: var(--blau-dunkel); padding: 2px 6px; white-space: nowrap; }
+.zs-legende { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.zs-leg { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rand); background: #fff; border-radius: 16px; padding: 3px 10px; font-size: 13px; font: inherit; font-size: 13px; }
+button.zs-leg { cursor: pointer; }
+.zs-leg[aria-pressed='true'] { border-width: 2px; }
+.zs-leg.ohne { border-color: transparent; color: var(--text-2); }
+.zs-farbe { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.zs-termin-muster { width: 18px; height: 10px; border: 1px dashed #5b6770; border-radius: 3px; display: inline-block; }
+.zs-abw-muster { width: 18px; height: 12px; border-radius: 3px; display: inline-block; background: repeating-linear-gradient(135deg, #eceff2 0 4px, #cfd5db 4px 8px); }
+.zs-konflikt-muster { width: 18px; height: 12px; border-radius: 3px; display: inline-block; outline: 2px solid var(--rot); background: #fff; }
+.zs-dialog-hg { position: fixed; inset: 0; background: rgba(20, 30, 40, .35); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.zs-dialog { width: min(720px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
+.zs-dialog .pc-feld.breit { grid-column: span 2; }
+.dispo-pill .zeit { font-weight: 400; }
+/* Mitarbeiter-App: Einsätze mit Uhrzeit und Termine */
+.ma-einsaetze { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ma-einsaetze li { display: flex; gap: 12px; align-items: baseline; }
+.ma-einsaetze li > .tab { min-width: 104px; color: var(--blau-dunkel); }
+.ma-einsaetze .spalte { display: flex; flex-direction: column; }
+.ma-termin { display: flex; flex-direction: column; gap: 2px; border: 1px dashed #5b6770; border-radius: 10px; padding: 8px 10px; background: var(--blau-flaeche); }
+
+/* ===== PC: gemeinsame Bausteine (Muster: Seite „Stunden“) ===== */
+:root { --fs-titel: 24px; --fs-abschnitt: 17px; --fs-text: 15px; --fs-klein: 13px; }
+.pc-main { padding: 16px 24px 24px; gap: 12px; font-size: var(--fs-text); }
+.pc-kopf { align-items: center; }
+.pc-kopf h1 { font-size: var(--fs-titel); }
+.pc-pfad { font-size: var(--fs-klein); }
+.pc-karte h2 { font-size: var(--fs-abschnitt); }
+.pc .klein { font-size: var(--fs-klein); }
+/* Menü links mit Überschriften */
+.pc-nav { gap: 0; padding: 16px 10px; }
+.pc-nav .logo { padding-bottom: 12px; }
+.pc-nav a { min-height: 34px; font-size: 14px; }
+.nav-block { display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-top: 1px solid #2c3e4e; }
+.nav-block:first-of-type { border-top: 0; }
+.nav-gruppe { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8ea1b2; padding: 4px 10px 2px; }
+.nav-zutun { background: #22323f; border-radius: 10px; border-top: 0; margin-bottom: 6px; padding: 6px 4px; }
+.nav-zutun .nav-gruppe { color: #ffd59e; }
+/* Werkzeugleiste: eine Zeile für Reiter, Zeitraum, Filter, Suche, Zähler */
+.leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; background: #fff; border: 1px solid var(--rand); border-radius: 12px; padding: 6px 8px; }
+.leiste .reiter { padding: 2px; border-radius: 9px; }
+.leiste .reiter button, .leiste .reiter a { min-height: 30px; padding: 0 10px; font-size: 14px; border-radius: 7px; }
+.leiste .pc-in, .leiste select { min-height: 32px; font-size: 14px; padding: 0 8px; border-radius: 8px; }
+.leiste input[type='search'] { width: 170px; }
+.leiste .pk.klein { min-height: 32px; }
+.leiste .trenner { width: 1px; align-self: stretch; background: var(--rand); margin: 2px 2px; }
+.leiste .schieb { margin-left: auto; }
+.leiste label.klein { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+/* Aufklapper, Zähler, Info */
+.aufklapper { position: relative; display: inline-flex; }
+.aufklapper-feld { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; background: #fff; border: 1px solid var(--rand); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .16); padding: 12px 14px; min-width: 260px; max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.aufklapper-feld.breit { width: min(620px, 80vw); }
+.aufklapper-feld.rechts { left: auto; right: 0; }
+.aufklapper-feld ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.pk.zaehler { gap: 6px; font-weight: 600; }
+.zaehler-zahl { min-width: 20px; height: 20px; border-radius: 10px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--text-2); }
+.pk.zaehler.rot .zaehler-zahl { background: var(--rot); }
+.pk.zaehler.orange .zaehler-zahl { background: var(--orange); }
+.pk.zaehler.blau .zaehler-zahl { background: var(--blau); }
+.pk.info-knopf { min-width: 32px; justify-content: center; font-size: 16px; color: var(--text-2); }
+.pk[aria-expanded='true'] { border-color: var(--text-2); background: var(--linie); }
+/* kompakte Tabelle mit festem Kopf */
+.ktab-wrap { overflow: auto; border: 1px solid var(--rand); border-radius: 12px; background: #fff; max-height: calc(100dvh - 190px); }
+table.ktab { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.ktab th { position: sticky; top: 0; z-index: 2; background: #f4f6f8; text-align: left; font-size: 12px; font-weight: 700; color: var(--text-3); padding: 8px 10px; border-bottom: 1px solid var(--rand); white-space: nowrap; }
+.ktab td { padding: 6px 10px; height: 40px; border-bottom: 1px solid var(--linie); white-space: nowrap; vertical-align: middle; }
+.ktab td.z, .ktab th.z { text-align: right; font-variant-numeric: tabular-nums; }
+.ktab td.kurz { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.ktab tr.klickbar { cursor: pointer; }
+.ktab tr.klickbar:hover td { background: #f6f9fc; }
+.ktab tr.klickbar:focus-visible { outline: 3px solid var(--blau); outline-offset: -3px; }
+.ktab tr.offen > td { background: #f6f9fc; }
+.ktab tr.details > td { background: #fafbfc; padding: 4px 10px 10px 34px; height: auto; white-space: normal; }
+.ktab .pfeil { display: inline-block; width: 14px; color: var(--text-3); }
+.ktab .pk.klein { min-height: 28px; }
+.ruhig { color: var(--text-2); font-size: var(--fs-klein); }
+
+/* ===== Disposition: Fensterhöhe, feste Kopfzeile, kompakte Zeilen ===== */
+.pc.pc-fenster { height: 100dvh; min-height: 0; }
+.pc-fenster .pc-main { height: 100dvh; overflow: hidden; padding-bottom: 12px; }
+.pc-fenster .pc-main > .zs-karte, .pc-fenster .pc-main > .dispo-flaeche { flex: 1 1 auto; min-height: 0; }
+.zr-text { white-space: nowrap; font-size: 15px; }
+.zs-karte { background: #fff; border: 1px solid var(--rand); border-radius: 12px; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.zs-unterleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 32px; }
+.zs-unterleiste .schieb { margin-left: auto; }
+.zs-pinsel { display: inline-flex; align-items: center; gap: 6px; }
+.zs-pinsel select { min-height: 32px; font-size: 14px; max-width: 240px; }
+.zs-pinsel-hinweis { padding: 6px 10px; font-size: 14px; }
+.zs-farben-mini { display: inline-flex; gap: 2px; margin-right: 2px; }
+.zs-farben-mini span { width: 8px; height: 12px; border-radius: 2px; display: inline-block; }
+.zs-scroll { flex: 1 1 auto; min-height: 120px; overflow: auto; border: 1px solid var(--rand); border-radius: 10px; }
+.polier-zs .zs-karte { max-height: 70vh; }
+.zs-scroll > .zs { border: 0; border-radius: 0; overflow: visible; }
+.zs-zeile.zs-kopf { position: sticky; top: 0; z-index: 8; }
+.zs-kopf .zs-name { z-index: 9; }
+.zs-name { overflow: hidden; }
+.zs-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zs-gruppe { position: sticky; left: 0; z-index: 4; padding: 0; background: #eef2f5; }
+.zs-gruppe button { width: 100%; text-align: left; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 700; padding: 4px 10px; cursor: pointer; color: var(--text); }
+.zs-gruppe button:focus-visible { outline: 3px solid var(--blau); outline-offset: -3px; }
+.zs.kompakt .zs-spur { height: 28px; }
+.zs.kompakt .zs-name { padding: 0 10px; font-size: 13px; }
+.zs.kompakt .zs-balken { top: 3px; height: 22px; font-size: 12px; border-radius: 6px; }
+.zs.kompakt .zs-balken.termin { top: 3px; height: 22px; min-width: 18px; padding: 0 2px; justify-content: center; background: rgba(255, 255, 255, .88); border: 1.5px dashed #33414c; font-size: 12px; z-index: 4; }
+.zs.kompakt .zs-abw { top: 2px; bottom: 2px; font-size: 11px; padding: 1px 6px; }
+.zs-tag { font-size: 12px; }
+/* Tabelle Baustellen × Woche in eigenem Rollbereich */
+.dispo-flaeche { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.dispo-flaeche.dispo-arbeit { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: stretch; gap: 12px; }
+.dispo-flaeche.dispo-arbeit.pool-eingeklappt { grid-template-columns: 34px minmax(0, 1fr); }
+.dispo-flaeche.dispo-arbeit > .dispo-pool { position: static; max-height: none; overflow-y: auto; min-height: 0; padding: 12px 14px; }
+.pool-zu { writing-mode: vertical-rl; border: 1px solid var(--rand); background: #fff; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 10px 4px; color: var(--text-2); }
+.plan-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; border: 1px solid var(--rand); border-radius: 12px; background: #fff; }
+.plan-scroll > .dispo-raster { border: 0; border-radius: 0; overflow: visible; }
+.dispo-raster > .kopfz { position: sticky; top: 0; z-index: 3; }
+.dispo-raster > .kz.ecke.kopfz { left: 0; z-index: 5; }
+.dispo-raster.knapp > div { min-height: 0; padding: 4px 6px; }
+.dispo-raster.knapp > .zk { gap: 0; }
+.knapp .dispo-pill { white-space: nowrap; font-size: 12px; padding: 1px 6px; margin: 1px; }
+.knapp .dispo-pill button { width: 0; padding: 0; overflow: hidden; opacity: 0; }
+.knapp .dispo-pill:hover button, .knapp .dispo-pill:focus-within button { width: auto; padding: 0 3px; opacity: 1; }
+.mehr-knopf { border: 1px dashed var(--grau); background: #fff; border-radius: 12px; font: inherit; font-size: 12px; padding: 1px 8px; margin: 1px; cursor: pointer; color: var(--text-2); }
+@media (max-width: 1200px) { .dispo-flaeche.dispo-arbeit { grid-template-columns: 220px minmax(0, 1fr); } }
+.pk.zaehler.zf-rot { border-color: #e7b4b0; color: var(--rot-text); }
+.pk.zaehler.zf-rot .zaehler-zahl { background: var(--rot); }
+.pk.zaehler.zf-orange .zaehler-zahl { background: var(--orange); }
+.pk.zaehler.zf-blau .zaehler-zahl { background: var(--blau-dunkel); }
+.leiste input[type='search'] { width: 140px; }
+.leiste select { max-width: 170px; }
+.ktab tr.details .tabelle { width: auto; min-width: 520px; font-size: 13px; }
+.ktab tr.details .tabelle td { padding: 4px 14px 4px 0; }
+.dispo-raster.knapp > .zk > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dispo-raster.knapp > .zk .pk-reihe { margin-top: 0 !important; gap: 8px; }
+.dispo-raster.knapp > .zk .link, .dispo-raster.knapp > .zk .klein { font-size: 12px; min-height: 0; line-height: 1.35; }
+.dispo-raster.knapp > .summe { font-size: 12px; }
+
+/* ===== Disposition: Farben nach Art (Baustelle, Krank, Urlaub/frei, Fortbildung/Schule, Termin) ===== */
+:root {
+  --art-bs: #1565c0; --art-bs-f: #e3edf9; --art-bs-t: #0d2a4d;
+  --art-krank: #c2410c; --art-krank-f: #fbe3d6; --art-krank-t: #7c2d12;
+  --art-urlaub: #2e7d32; --art-urlaub-f: #e3f1e1; --art-urlaub-t: #1b4d1e;
+  --art-schule: #6a1b9a; --art-schule-f: #f1e6f8; --art-schule-t: #3f0e5e;
+  --art-termin: #546e7a; --art-termin-f: #eceff1; --art-termin-t: #263238;
+}
+.zs-balken.a-baustelle { background: var(--art-bs-f); border-color: var(--art-bs); color: var(--art-bs-t); }
+.zs-balken.a-baustelle .zs-streifen { background: var(--art-bs); }
+.zs-balken.wechsel { border-left-width: 3px; }
+.wechsel-zeichen { font-weight: 800; margin-right: 3px; color: var(--art-bs); }
+.zs-balken.termin.a-schule, .zs.kompakt .zs-balken.termin.a-schule { background: var(--art-schule-f); border: 1.5px solid var(--art-schule); color: var(--art-schule-t); }
+.zs-balken.termin.a-termin, .zs.kompakt .zs-balken.termin.a-termin { background: var(--art-termin-f); border: 1.5px dashed var(--art-termin); color: var(--art-termin-t); }
+.zs-abw { background: none; border: 1px solid; font-weight: 600; }
+.zs-abw.a-krank { background: var(--art-krank-f); border-color: var(--art-krank); color: var(--art-krank-t); }
+.zs-abw.a-krank.unbestaetigt { border-style: dashed; border-width: 2px; }
+.zs-abw.a-urlaub { background: var(--art-urlaub-f); border-color: var(--art-urlaub); color: var(--art-urlaub-t); }
+.zs-abw.a-schule { background: var(--art-schule-f); border-color: var(--art-schule); color: var(--art-schule-t); }
+.zs-abw.a-feiertag { background: repeating-linear-gradient(135deg, #eceff2 0 6px, #dfe3e7 6px 12px); border-color: #c9d0d6; color: #3c4650; font-weight: 400; }
+.zs-balken.konflikt { outline: 2px solid var(--rot); outline-offset: 1px; }
+.zs-legende-fest { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--text-2); }
+.zs-leg-art { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.zs-leg-art .zs-farbe { width: 14px; height: 12px; border-radius: 3px; border: 1px solid; }
+.zs-leg-art.a-baustelle .zs-farbe { background: var(--art-bs-f); border-color: var(--art-bs); box-shadow: inset 3px 0 0 var(--art-bs); }
+.zs-leg-art.a-krank .zs-farbe { background: var(--art-krank-f); border-color: var(--art-krank); }
+.zs-leg-art.a-urlaub .zs-farbe { background: var(--art-urlaub-f); border-color: var(--art-urlaub); }
+.zs-leg-art.a-schule .zs-farbe { background: var(--art-schule-f); border-color: var(--art-schule); }
+.zs-leg-art.a-termin .zs-farbe { background: var(--art-termin-f); border: 1px dashed var(--art-termin); }
+.zs-leg-art.konflikt .zs-farbe { background: #fff; border: 2px solid var(--rot); }
+.abw-chip { display: inline-block; border-radius: 10px; padding: 0 6px; font-size: 12px; font-weight: 600; border: 1px solid; }
+.abw-chip.a-krank { background: var(--art-krank-f); border-color: var(--art-krank); color: var(--art-krank-t); }
+.abw-chip.a-urlaub { background: var(--art-urlaub-f); border-color: var(--art-urlaub); color: var(--art-urlaub-t); }
+.abw-chip.a-schule { background: var(--art-schule-f); border-color: var(--art-schule); color: var(--art-schule-t); }
+.abw-chip.a-feiertag { background: #eceff2; border-color: #c9d0d6; color: #3c4650; }
+.zs-balken.auf-abw { background: transparent !important; border-style: dashed; z-index: 3; }
+.zs-balken.auf-abw .zs-streifen { display: none; }
+.zs-abw { display: flex; align-items: flex-end; line-height: 1.2; }
+.zs.kompakt .zs-abw, .zs-spur.stunden .zs-abw { align-items: center; }
+.zs.kompakt .zs-balken.auf-abw { color: transparent; }
+.zs.kompakt .zs-balken.auf-abw::before { content: '!'; position: absolute; right: 12px; top: 2px; color: var(--rot); font-weight: 800; font-size: 13px; }
+.zs-spur.stunden .zs-balken.auf-abw { top: 4px; }
+/* Arzt/Vorsorge: wie eine Abwesenheit (Farbe Urlaub / frei), über die ganze Zeilenhöhe, durchgezogen */
+.zs-balken.termin.wie-abw, .zs.kompakt .zs-balken.termin.wie-abw { top: 3px; bottom: 3px; height: auto; background: var(--art-urlaub-f); border: 1.5px solid var(--art-urlaub); color: var(--art-urlaub-t); font-weight: 700; z-index: 3; min-width: 34px; justify-content: flex-start; }
+/* Baustellenwechsel: kleines Zeichen am Balkenanfang, weiß auf Blau */
+.wechsel-zeichen { display: inline-flex; align-items: center; justify-content: center; background: var(--art-bs); color: #fff; border-radius: 4px; padding: 0 3px; height: 15px; font-size: 11px; font-weight: 800; margin-right: 4px; flex-shrink: 0; }

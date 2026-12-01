@@ -857,5 +857,13 @@
  "Jetzt als vergessen melden ›": "Zgłoś teraz jako zapomniane ›",
  "Arbeitsende fehlt.": "Brak końca pracy.",
  "Arbeitsende fehlt": "Brak końca pracy",
- "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Zgłoś brakujący czas jako zapomniany. Majster go przejmie, potem możesz wysłać dzień."
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Zgłoś brakujący czas jako zapomniany. Majster go przejmie, potem możesz wysłać dzień.",
+ "Termin": "Termin",
+ "Schulung": "Szkolenie",
+ "Unterweisung": "Instruktaż BHP",
+ "Arzt / Vorsorge": "Lekarz / badanie profilaktyczne",
+ "Werkstatt / TÜV": "Warsztat / przegląd techniczny",
+ "Betonage": "Betonowanie",
+ "Sonstiges": "Inne",
+ "ganzer Tag": "cały dzień"
 }

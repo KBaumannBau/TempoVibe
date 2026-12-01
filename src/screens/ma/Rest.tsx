@@ -8,11 +8,14 @@ import { Auswahl, Erledigt, Hinweis, Knopf, Weiter } from '../../components/Teil
 import { NeuesPasswort, PasswortFeld } from '../Zugang';
 import { passwortPasst } from '../../domain/zugang';
 import { useDaten, useIch } from '../../domain/store';
-import { KRANK_ANRUF_BIS, abwesendBis, appRolle, bsLang, bsName, einteilungAm, kontoStand, krankAnrufBei, krankUnbestaetigt, krankschreibungAb, person, rechnung, stundenTag, tagVon, urlaubRest, voll } from '../../domain/sel';
+import { KRANK_ANRUF_BIS, abwesendBis, appRolle, baustelle, bsLang, bsName, einsaetzeAm, einsatzKey, einteilungAm, termineAm, terminArtText, kontoStand, krankAnrufBei, krankUnbestaetigt, krankschreibungAb, person, rechnung, stundenTag, tagVon, urlaubRest, voll } from '../../domain/sel';
 import type { AntragArt, Person, TagStatus } from '../../domain/types';
-import { arbeitstage, ausKey, feiertag, istWerktag, kw, montagDerWoche, plusTage, sollFuer, stunden, tagLang, tm, vorzeichen, werktag, wtKurz } from '../../domain/zeit';
+import { HALB_ZEIT, arbeitstage, ausKey, feiertag, istWerktag, kw, montagDerWoche, plusTage, sollFuer, stunden, tagLang, tm, vorzeichen, werktag, wtKurz } from '../../domain/zeit';
 import { anlassText } from './Extra';
 import { tx } from '../../i18n';
+
+/** Uhrzeit eines Einsatzes für die App: „07:00–12:00“ (bisheriges „½“ mit festen Zeiten) */
+const einsatzZeit = (e: { von?: string; bis?: string; haelfte?: 'vm' | 'nm' }) => (e.von ? `${e.von}–${e.bis}` : e.haelfte ? HALB_ZEIT[e.haelfte].join('–') : tx('ganzer Tag'));
 
 const STATUS: Record<TagStatus, string> = {
   offen: tx("nicht gesendet"), beim_polier: tx("beim Polier"), zurueck_polier: tx("beim Polier"), bei_bauleitung: tx("bei der Bauleitung"), freigegeben: tx('freigegeben'),
@@ -24,18 +27,43 @@ export function Einteilung() {
   const morgen = werktag(d.heute, 1);
   const karte = (datum: string, titel: string, ohneLeute = false) => {
     const b = einteilungAm(d, ich.id, datum);
+    const es = einsaetzeAm(d, ich.id, datum);
+    const mitZeit = es.length > 1 || es.some((e) => e.von || e.haelfte);
     const polier = b?.polierId ? person(d, b.polierId) : undefined;
     const bl = b ? person(d, b.bauleitungId) : undefined;
     return (
       <section aria-label={titel} className="karte pad">
         <span className="fett klein" style={{ color: 'var(--blau-dunkel)' }}>{titel} · {tagLang(datum)}</span>
-        <span className="titel fett" style={{ fontSize: 19, lineHeight: 1.3 }}>{b ? bsLang(b) : tx("Keine Einteilung")}</span>
-        {!ohneLeute && polier && <span className="unter">{tx("Melden bei Polier {0}", voll(polier))}</span>}
+        {mitZeit ? (
+          <ul className="ma-einsaetze">
+            {es.map((e) => {
+              const x = baustelle(d, e.baustelleId);
+              const pl = x?.polierId ? person(d, x.polierId) : undefined;
+              return (
+                <li key={einsatzKey(e)}>
+                  <span className="fett tab">{einsatzZeit(e)}</span>
+                  <span className="spalte">
+                    <span className="titel fett" style={{ fontSize: 17, lineHeight: 1.3 }}>{bsLang(x)}</span>
+                    {!ohneLeute && pl && <span className="unter">{tx("Melden bei Polier {0}", voll(pl))}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <span className="titel fett" style={{ fontSize: 19, lineHeight: 1.3 }}>{b ? bsLang(b) : tx("Keine Einteilung")}</span>}
+        {!mitZeit && !ohneLeute && polier && <span className="unter">{tx("Melden bei Polier {0}", voll(polier))}</span>}
         {!ohneLeute && bl && <span className="unter">{tx("Bauleiter {0}", voll(bl))}</span>}
+        {termineAm(d, ich.id, datum).map((t) => (
+          <div key={t.id} className="ma-termin">
+            <span className="fett">{tx("Termin")} · {t.von}–{t.bis}</span>
+            <span>{terminArtText(t.art)}{t.text ? ` · ${t.text}` : ''}{t.baustelleId ? ` · ${bsName(baustelle(d, t.baustelleId))}` : ''}</span>
+          </div>
+        ))}
       </section>
     );
   };
-  const aenderung = einteilungAm(d, ich.id, d.heute)?.id !== einteilungAm(d, ich.id, morgen)?.id;
+  const folge = (t: string) => einsaetzeAm(d, ich.id, t).map((e) => e.baustelleId).join('|');
+  const aenderung = folge(d.heute) !== folge(morgen);
   return (
     <Seite titel={tx("Meine Einteilung")} menue="einteilung">
       <h1 className="h1 gross">{tx("Meine Einteilung")}</h1>
@@ -67,6 +95,8 @@ export function Woche() {
       <ul className="liste" aria-label={tx("Tage der Woche")}>
         {tage.map((t) => {
           const b = einteilungAm(d, ich.id, t);
+          const es = einsaetzeAm(d, ich.id, t);
+          const tms = termineAm(d, ich.id, t);
           const tag = tagVon(d, ich.id, t);
           const h = stundenTag(d, ich.id, t);
           const ft = feiertag(t);
@@ -75,8 +105,8 @@ export function Woche() {
             <li key={t} className="zeile" style={{ background: t === d.heute ? 'var(--blau-flaeche)' : undefined }}>
               <span className="fett" style={{ width: 44 }}>{wtKurz(t)}<br /><span className="klein" style={{ fontWeight: 400 }}>{tm(t)}</span></span>
               <span className="wachs">
-                <span className="fett">{ft ?? (weg ? tx("Abwesend") : bsName(b))}</span>
-                <span className="klein">{ft ? tx("Feiertag") : rechnung(d, ich.id, t).endeFehlt ? tx("Arbeitsende fehlt") : tag ? tx("{0} · Soll {1} · {2}", stunden(h), stunden(sollFuer(ich, t)), STATUS[tag.status]) : t > d.heute ? tx('geplant') : '–'}</span>
+                <span className="fett">{ft ?? (weg ? tx("Abwesend") : es.length > 1 ? es.map((e) => `${einsatzZeit(e).slice(0, 5)} ${baustelle(d, e.baustelleId)?.kst ?? ''}`).join(' → ') : `${bsName(b)}${es[0]?.von || es[0]?.haelfte ? ` · ${einsatzZeit(es[0])}` : ''}`)}</span>
+                <span className="klein">{!ft && !weg && tms.length > 0 && <span className="klein fett">{tms.map((x) => `${tx("Termin")} ${x.von} ${terminArtText(x.art)}`).join(' · ')}<br /></span>}{ft ? tx("Feiertag") : rechnung(d, ich.id, t).endeFehlt ? tx("Arbeitsende fehlt") : tag ? tx("{0} · Soll {1} · {2}", stunden(h), stunden(sollFuer(ich, t)), STATUS[tag.status]) : t > d.heute ? tx('geplant') : '–'}</span>
               </span>
               {tag && tag.status !== 'offen' && <span className="fett tab">{vorzeichen(h - sollFuer(ich, t))}</span>}
             </li>

@@ -857,5 +857,13 @@
  "Jetzt als vergessen melden ›": "Prijavi sada kao zaboravljeno ›",
  "Arbeitsende fehlt.": "Nedostaje kraj rada.",
  "Arbeitsende fehlt": "Nedostaje kraj rada",
- "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Prijavi vrijeme koje nedostaje kao zaboravljeno. Poslovođa ga preuzima, a zatim možeš poslati dan."
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Prijavi vrijeme koje nedostaje kao zaboravljeno. Poslovođa ga preuzima, a zatim možeš poslati dan.",
+ "Termin": "Termin",
+ "Schulung": "Obuka",
+ "Unterweisung": "Upute o zaštiti na radu",
+ "Arzt / Vorsorge": "Liječnik / pregled",
+ "Werkstatt / TÜV": "Radionica / tehnički pregled",
+ "Betonage": "Betoniranje",
+ "Sonstiges": "Ostalo",
+ "ganzer Tag": "cijeli dan"
 }

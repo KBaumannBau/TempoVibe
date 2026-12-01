@@ -90,7 +90,27 @@ Fahrtkosten, Verpflegung und Wegezeit trägt der Mitarbeiter nicht ein. Die Lohn
 
 **Stunden für andere (Polier).** Es gibt einen Einstieg `/p/stunden`. Er führt zu den drei bestehenden Abläufen: ohne Handy mit PIN, nachtragen, Helfer und NU. Die Freigaberegeln bleiben gleich.
 
+**PC-Seitenmuster (Vorlage: Seite „Stunden“).** Jede PC-Seite soll so aufgebaut sein, die übrigen Seiten werden nach und nach umgestellt:
+
+- Kopf: Titel und rechts genau EIN Hauptknopf (blau). Darunter EINE Leiste (`leiste` an `PcSeite`): Reiter der Seite, Zeitraum, Filter, Suche, Zähler.
+- Hinweise als Zähler-Knopf (`Zaehler`, erscheint nur bei Anzahl > 0), Erklärtexte hinter `InfoKnopf` (ⓘ), weitere Einstellungen in `Aufklapper` (alle in `src/components/Pc.tsx`).
+- Tabellen mit `.ktab` (einzeilig, fester Kopf, Zahlen rechtsbündig); Klick oder Enter auf die Zeile öffnet die Einzelheiten.
+- Schriftgrößen nur über `--fs-titel`, `--fs-abschnitt`, `--fs-text`, `--fs-klein`. Farbe nur für Status.
+- Menü links in Gruppen (`gruppe` in `PC_NAV`), oben „Zu erledigen“ mit den Punkten der Rolle, die eine Zahl haben.
+- Planungsseiten (Disposition) mit `fenster`: Die Seite scrollt nicht, nur der Planungsbereich (feste Kopfzeile und Namensspalte).
+
 **PC-Menü.** Unterseiten wie Nachtstunden, Betriebsurlaub und Archiv sind Reiter auf der Hauptseite (`reiterVon` in `PC_NAV`, `src/components/Pc.tsx`). Die Rechte gelten weiter je Adresse.
+
+**Disposition: Zeitstrahl (Prototyp).** Im Reiter Personal ist der Zeitstrahl die erste Ansicht (`src/screens/pc/Zeitstrahl.tsx`), „Baustellen × Tage“ die zweite.
+
+- `Einteilung` hat optional `von`/`bis`. Ohne Uhrzeit gilt der ganze Tag (`arbeitstagZeit`), das alte „½“ steht für feste Zeiten (`HALB_ZEIT` in `zeit.ts`). Mehrere Einsätze je Tag sind erlaubt.
+- Ein Einsatz mit Uhrzeit oder ein Termin ohne Baustelle kürzt einen Einsatz ohne Uhrzeit am selben Tag. Überschneidungen mit Uhrzeit zeigt die Dispo als Konflikt (`ueberschneidungen` in `sel.ts`).
+- Termine (`d.termine`: Schulung, Unterweisung, Arzt/Vorsorge, Werkstatt/TÜV, Betonage, Sonstiges) sieht der Mitarbeiter in „Einteilung“ und „Woche“.
+- Farben nach Art, nicht je Baustelle (Auftraggeber): Baustelle (alle gleich, blau), Krank (rot-orange; unbestätigt mit gestricheltem Rand), Urlaub / frei (grün; auch Betriebsurlaub, frei vom Konto, Arbeitsbefreiung und Termine „Arzt/Vorsorge“, die wie eine Abwesenheit gelten: volle Zeilenhöhe, Text „Arzt“, `terminIstAbwesenheit`), Fortbildung / Schule (violett; Berufsschule, Schulung, Unterweisung), Termin (grau-blau; Werkstatt, Betonage, Sonstiges), Feiertag grau. `ART_FARBE`, `abwArt`, `terminFarbArt` in `sel.ts`, Farben als CSS-Variablen `--art-*`. Jede Art steht auch als Text oder Kürzel da. Konflikte: roter Rahmen mit „!“, keine Fläche. Die Kostenstelle steht im Balken, ein Baustellenwechsel ist mit einem kleinen weißen ⇄ auf Blau am Balkenanfang markiert. Abwesenheiten inkl. Berufsschule und Betriebsurlaub über `abwesenheitAm`.
+- Zeilen sind nach Kolonne gruppiert (Polier der Baustelle, auf der die Person im Zeitraum am meisten ist), „Frei im Zeitraum“ oben; Gruppen lassen sich einklappen (localStorage `stundenerfassung-dispo-zu`). Ab 15 Personen kompakte Zeilen.
+- Die Zeilen des Zeitstrahls sind gespeichert (`memo`); beim Ziehen wird nur die Vorschau neu gezeichnet. Das bei Änderungen beibehalten.
+- Schreiben: Geschäftsleitung, Oberbauleitung, Bauleitung nur auf eigenen Baustellen (`darfBs`). Der Polier sieht den Zeitstrahl seiner Leute nur lesend.
+- Lohn, Stempeln und Export bleiben unverändert. Beim Stempeln schlägt die App die Baustelle vor, die laut Einteilung zur Uhrzeit passt.
 
 **Krankmeldung.** Die Meldung in der App ist eine schnelle Vorab-Meldung, bestätigt wird sie erst nach einem Anruf.
 

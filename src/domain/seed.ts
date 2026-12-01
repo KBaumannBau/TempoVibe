@@ -5,7 +5,7 @@
 import type { Daten, Person, Stempelung, StempelArt, Standort, Tag, ZuschlagEintrag } from './types';
 import { datumKey, istWerktag, isoAus, monatPlus, monatVon, montagDerWoche, plusTage, rechneTag, werktag } from './zeit';
 
-export const DATEN_VERSION = 8;
+export const DATEN_VERSION = 9;
 
 let nr = 1000;
 const person = (p: Partial<Person> & Pick<Person, 'id' | 'vorname' | 'nachname' | 'rolle'>): Person => ({
@@ -51,7 +51,7 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
     person({ id: 'lehner', vorname: 'Marco', nachname: 'Lehner', rolle: 'facharbeiter' }),
     person({ id: 'petrovic', vorname: 'Dragan', nachname: 'Petrović', rolle: 'facharbeiter', auAbTag1: true }),
     person({ id: 'buerger', vorname: 'Willibald', nachname: 'Bürger', rolle: 'bauleitung', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 93, wochenStunden: 38, handy: '0151 5550 1201' }),
-    person({ id: 'tobias', vorname: 'Tobias', nachname: 'Lechner', rolle: 'helfer', gruppe: 'azubi', unter18: true, kontoStart: 0, urlaubAnspruch: 30, eintritt: '2025-09-01' }),
+    person({ id: 'tobias', vorname: 'Tobias', nachname: 'Lechner', rolle: 'helfer', gruppe: 'azubi', unter18: true, berufsschule: [4], kontoStart: 0, urlaubAnspruch: 30, eintritt: '2025-09-01' }),
     // Büro und Leitung (PC)
     person({ id: 'weber', vorname: 'Anna', nachname: 'Weber', rolle: 'buero', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 6, wochenStunden: 38 }),
     person({ id: 'sgruber', vorname: 'Stefanie', nachname: 'Gruber', rolle: 'oberbauleitung', gruppe: 'angestellt', sollMoDo: 8, sollFr: 6, kontoStart: 22.5, handy: '0151 5550 1301' }),
@@ -112,12 +112,27 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
   for (let i = 0; i < tageEinteilung; i++) {
     const d = plusTage(start, i);
     for (const p of kolonne25050) {
+      if (p === 'tobias' && new Date(`${d}T12:00:00`).getDay() === 4) continue; // donnerstags Berufsschule
       const abWoche = d >= plusTage(montagDerWoche(heute), 3); // Marić ab Donnerstag woanders
       einteilung.push({ personId: p, datum: d, baustelleId: p === 'maric' && abWoche ? 'b25075' : 'b25050' });
     }
     for (const p of ['aydin', 'berger']) einteilung.push({ personId: p, datum: d, baustelleId: 'b25062' });
     for (const p of ['rieger', 'demir', 'hofmann', 'lehner', 'petrovic']) einteilung.push({ personId: p, datum: d, baustelleId: 'b25075' });
   }
+  // Beispiele mit Uhrzeit: Stefan heute bis 13:30 auf 25050 (danach Vorsorge), morgen Wechsel mittags nach 25062;
+  // Kern morgen mit dem bisherigen „½“ (Vormittag / Nachmittag)
+  const morgen = werktag(heute, 1);
+  const setze = (personId: string, datum: string, l: Omit<Daten['einteilung'][number], 'personId' | 'datum'>[]) => {
+    for (let i = einteilung.length - 1; i >= 0; i--) if (einteilung[i].personId === personId && einteilung[i].datum === datum) einteilung.splice(i, 1);
+    for (const x of l) einteilung.push({ personId, datum, ...x });
+  };
+  setze('stefan', heute, [{ baustelleId: 'b25050', von: '07:00', bis: '13:30' }]);
+  setze('stefan', morgen, [{ baustelleId: 'b25050', von: '07:00', bis: '12:00' }, { baustelleId: 'b25062', von: '12:30', bis: '16:00' }]);
+  setze('kern', morgen, [{ baustelleId: 'b25050', haelfte: 'vm' }, { baustelleId: 'b25062', haelfte: 'nm' }]);
+  const termine: Daten['termine'] = [
+    { id: 'tm1', personId: 'stefan', datum: heute, art: 'arzt', von: '14:00', bis: '15:00', text: 'Vorsorge G 20 (Lärm), Betriebsarzt Rosenheim' },
+    { id: 'tm2', personId: 'rieger', datum: morgen, art: 'betonage', von: '07:00', bis: '10:00', text: 'Betonage Bodenplatte Haus B', baustelleId: 'b25075' },
+  ];
 
   const stempelungen: Stempelung[] = [];
   let n = 0;
@@ -322,6 +337,7 @@ export function erzeugeDemo(heuteDate = new Date()): Daten {
     personen,
     baustellen,
     einteilung,
+    termine,
     stempelungen,
     tage,
     vergessen: [{ id: 'v1', personId: 'nowak', datum: g, art: 'ende', von: '16:15', gemeldet: isoAus(g, '18:40'), status: 'offen' }],

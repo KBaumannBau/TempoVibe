@@ -857,5 +857,13 @@
  "Jetzt als vergessen melden ›": "Segnala ora come dimenticato ›",
  "Arbeitsende fehlt.": "Manca la fine del lavoro.",
  "Arbeitsende fehlt": "Manca la fine del lavoro",
- "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Segnala l'orario mancante come dimenticato. Il capocantiere lo riprende, poi puoi inviare la giornata."
+ "Melde die fehlende Zeit als vergessen. Dein Polier übernimmt sie, dann kannst du den Tag senden.": "Segnala l'orario mancante come dimenticato. Il capocantiere lo riprende, poi puoi inviare la giornata.",
+ "Termin": "Appuntamento",
+ "Schulung": "Formazione",
+ "Unterweisung": "Istruzione sulla sicurezza",
+ "Arzt / Vorsorge": "Medico / visita preventiva",
+ "Werkstatt / TÜV": "Officina / revisione",
+ "Betonage": "Getto di calcestruzzo",
+ "Sonstiges": "Altro",
+ "ganzer Tag": "tutto il giorno"
 }
